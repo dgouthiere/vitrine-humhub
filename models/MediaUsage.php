@@ -3,7 +3,6 @@
 namespace humhub\modules\vitrine\models;
 
 use humhub\components\ActiveRecord;
-use Yii;
 
 /**
  * Single usage registry for GalleryPlus photos and displayed calendar event

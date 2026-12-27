@@ -2,13 +2,11 @@
 
 namespace humhub\modules\vitrine\components;
 
-use humhub\modules\content\models\Content;
 use humhub\modules\gallery_plus\components\ImageVariant;
 use humhub\modules\gallery_plus\models\Gallery;
 use humhub\modules\gallery_plus\models\GalleryImage;
 use humhub\modules\vitrine\models\MediaUsage;
 use Yii;
-use yii\db\Query;
 use yii\helpers\Url;
 
 /**

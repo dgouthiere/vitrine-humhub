@@ -15,7 +15,6 @@ use humhub\modules\vitrine\models\MemberProfile;
 use humhub\modules\vitrine\models\Page;
 use Yii;
 use yii\db\Expression;
-use yii\db\Query;
 use yii\helpers\Url;
 
 /**

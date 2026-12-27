@@ -1,0 +1,24 @@
+# Changelog — Vitrine
+
+Toutes les évolutions notables du module Vitrine sont consignées dans ce fichier.
+
+## [Non publié]
+
+### Qualité — Lot 1
+- Correction des chaînes françaises mal encodées dans `resources/js/vitrine.js` (accents, ponctuation, messages de statut).
+- Suppression de code mort : ancien sélecteur de photos de série (`_series_photo_picker.php`, styles et JS associés) et anciens styles/JS de sélecteur d’apparence devenus inutilisés.
+- Nettoyage d’imports PHP non utilisés.
+- Ajout du `README.md`, de ce `CHANGELOG.md` et d’une CI GitHub Actions minimale (lint PHP et syntaxe JS).
+- Décision documentée : `vitrine_member_profile.default_series_display` reste en base pour compatibilité mais n’est plus utilisée.
+
+## [0.1.0] — 2026-12-27
+
+- Site public Vitrine : pages composables, Journal, membres, événements, contact.
+- 15 présentations photographiques partagées et catalogue configurable (ordre, descriptions).
+- Composeur de photos unique avec aperçu fidèle, drag & drop, limites et options par présentation.
+- Mode Texte + images, Récit vertical / Plein écran, Visionneuse directe, Pile organique, Livre éditorial.
+- Registre `vitrine_media_usage` : tags Photo Vitrine, réservations, publications, retraits, historique et filtres.
+- Espace membre : profils, apparence, séries, validation/publication et historique des présentations.
+- Suppression de la notion de style par défaut des séries ; migration des séries existantes vers leur style effectif.
+- Dialogues de confirmation intégrés (aucun dialogue natif navigateur).
+- Initialisation JavaScript compatible Pjax et bfcache.

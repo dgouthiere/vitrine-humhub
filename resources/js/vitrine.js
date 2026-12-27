@@ -76,9 +76,9 @@
         dialog.innerHTML =
             '<div class="vt-dialog__inner">' +
                 '<button type="button" class="vt-dialog__close" aria-label="Fermer">&times;</button>' +
-                '<span class="vt-dialog__loader" hidden>Chargementâ€¦</span>' +
+                '<span class="vt-dialog__loader" hidden>Chargement…</span>' +
                 '<img class="vt-dialog__image" alt="" hidden>' +
-                '<button type="button" class="vt-dialog__nav vt-dialog__nav--prev" aria-label="Photo prÃ©cÃ©dente" hidden>&#8249;</button>' +
+                '<button type="button" class="vt-dialog__nav vt-dialog__nav--prev" aria-label="Photo précédente" hidden>&#8249;</button>' +
                 '<button type="button" class="vt-dialog__nav vt-dialog__nav--next" aria-label="Photo suivante" hidden>&#8250;</button>' +
                 '<div class="vt-dialog__footer" hidden>' +
                     '<span class="vt-dialog__counter" aria-live="polite" hidden></span>' +
@@ -103,7 +103,7 @@
 
         function resetLoader() {
             loader.classList.remove('is-error');
-            loader.textContent = 'Chargementâ€¦';
+            loader.textContent = 'Chargement…';
             loader.hidden = true;
         }
 
@@ -587,7 +587,7 @@
                         preview.classList.remove('has-color');
                         preview.style.backgroundColor = '';
                         preview.style.color = '';
-                        preview.textContent = 'Aucune couleur de fond (fond par dÃ©faut de la vitrine).';
+                        preview.textContent = 'Aucune couleur de fond (fond par défaut de la vitrine).';
                     }
                     return;
                 }
@@ -601,7 +601,7 @@
                     preview.classList.add('has-color');
                     preview.style.backgroundColor = hex;
                     preview.style.color = textColor;
-                    preview.textContent = 'AperÃ§u du texte sur ce fond â€” contraste '
+                    preview.textContent = 'Aperçu du texte sur ce fond — contraste '
                         + contrastRatio(hex, textColor).toFixed(1) + ':1';
                 }
             }
@@ -670,35 +670,6 @@
             block.classList.add('is-veil-pending');
             observer.observe(block);
         });
-    }
-
-    function initStyleOptionCards() {
-        var options = document.querySelectorAll('.vt-style-option');
-
-        if (!options.length) {
-            return;
-        }
-
-        function refresh() {
-            options.forEach(function (option) {
-                var input = option.querySelector('input[type="radio"]');
-                option.classList.toggle('is-selected', !!(input && input.checked));
-            });
-        }
-
-        options.forEach(function (option) {
-            if (option.dataset.vtStyleOptionInitialized === '1') {
-                return;
-            }
-            option.dataset.vtStyleOptionInitialized = '1';
-
-            var input = option.querySelector('input[type="radio"]');
-
-            if (input) {
-                bindLiveControl(input, refresh);
-            }
-        });
-        refresh();
     }
 
     function initCarousels() {
@@ -833,287 +804,6 @@
             });
 
             row.classList.add('is-vellum-ready');
-        });
-    }
-
-    function initSeriesPicker() {
-        var pickers = document.querySelectorAll('[data-vt-series-picker]');
-
-        if (!pickers.length) {
-            return;
-        }
-
-        pickers.forEach(function (picker) {
-            if (picker.dataset.vtSeriesPickerInitialized === '1') {
-                return;
-            }
-            picker.dataset.vtSeriesPickerInitialized = '1';
-
-            var selectedZone = picker.querySelector('[data-vt-picker-zone="selected"]');
-            var availableZone = picker.querySelector('[data-vt-picker-zone="available"]');
-
-            if (!selectedZone || !availableZone) {
-                return;
-            }
-
-            var coverInput = picker.querySelector('[data-vt-cover-input]');
-            var coverText = picker.querySelector('[data-vt-cover-text]');
-            var coverReset = picker.querySelector('[data-vt-cover-reset]');
-            var selectedCount = picker.querySelector('[data-vt-selected-count]');
-            var selectedEmpty = picker.querySelector('[data-vt-selected-empty]');
-            var availableEmpty = picker.querySelector('[data-vt-available-empty]');
-            var maxPhotos = parseInt(picker.getAttribute('data-vt-max-photos'), 10) || 99;
-
-            function cardsIn(zone) {
-                return Array.prototype.slice.call(zone.querySelectorAll('[data-vt-picker-card]'));
-            }
-
-            function cardId(card) {
-                return card ? (card.getAttribute('data-image-id') || '') : '';
-            }
-
-            function cardTitle(card) {
-                var title = card ? card.querySelector('[data-vt-photo-title]') : null;
-
-                return title ? (title.textContent || '').trim() : '';
-            }
-
-            function insertAvailable(card) {
-                var initialIndex = parseInt(card.getAttribute('data-vt-initial-index'), 10) || 0;
-                var before = null;
-
-                cardsIn(availableZone).forEach(function (other) {
-                    if (before || other === card) {
-                        return;
-                    }
-
-                    var otherIndex = parseInt(other.getAttribute('data-vt-initial-index'), 10) || 0;
-                    if (otherIndex > initialIndex) {
-                        before = other;
-                    }
-                });
-
-                availableZone.insertBefore(card, before);
-            }
-
-            function refresh() {
-                var selectedCards = cardsIn(selectedZone);
-                var availableCards = cardsIn(availableZone);
-                var count = selectedCards.length;
-                var explicitCoverId = coverInput ? (coverInput.value || '') : '';
-                var explicitIsSelected = explicitCoverId !== '' && selectedCards.some(function (card) {
-                    return cardId(card) === explicitCoverId;
-                });
-
-                if (!explicitIsSelected) {
-                    explicitCoverId = '';
-                    if (coverInput) {
-                        coverInput.value = '';
-                    }
-                }
-
-                var effectiveCoverId = explicitCoverId || (selectedCards.length ? cardId(selectedCards[0]) : '');
-                var limitReached = count >= maxPhotos;
-
-                selectedCards.forEach(function (card, index) {
-                    var input = card.querySelector('[data-vt-photo-input]');
-                    var orderLabel = card.querySelector('[data-vt-order-label]');
-                    var badge = card.querySelector('[data-vt-cover-badge]');
-                    var star = card.querySelector('[data-vt-cover-toggle]');
-                    var up = card.querySelector('[data-vt-move-up]');
-                    var down = card.querySelector('[data-vt-move-down]');
-                    var isCover = cardId(card) === effectiveCoverId;
-
-                    card.classList.add('is-selected', 'vt-picker-card--row');
-                    if (input) {
-                        input.disabled = false;
-                    }
-                    if (orderLabel) {
-                        orderLabel.textContent = 'Position ' + (index + 1) + ' sur ' + selectedCards.length;
-                    }
-                    if (badge) {
-                        badge.hidden = !isCover;
-                        badge.textContent = explicitCoverId === cardId(card) ? 'Couverture' : 'Couverture par dÃ©faut';
-                    }
-                    if (star) {
-                        star.classList.toggle('is-active', isCover);
-                        star.setAttribute('aria-pressed', isCover ? 'true' : 'false');
-                        star.title = isCover
-                            ? (explicitCoverId === cardId(card)
-                                ? 'Photo de couverture â€” cliquer pour revenir Ã  la premiÃ¨re photo'
-                                : 'Couverture par dÃ©faut â€” cliquer pour la dÃ©signer explicitement')
-                            : 'DÃ©finir comme couverture';
-                    }
-                    if (up) {
-                        up.disabled = index === 0;
-                    }
-                    if (down) {
-                        down.disabled = index === selectedCards.length - 1;
-                    }
-                });
-
-                availableCards.forEach(function (card) {
-                    var input = card.querySelector('[data-vt-photo-input]');
-                    var orderLabel = card.querySelector('[data-vt-order-label]');
-                    var badge = card.querySelector('[data-vt-cover-badge]');
-                    var star = card.querySelector('[data-vt-cover-toggle]');
-                    var up = card.querySelector('[data-vt-move-up]');
-                    var down = card.querySelector('[data-vt-move-down]');
-                    var add = card.querySelector('[data-vt-pick-add]');
-
-                    card.classList.remove('is-selected', 'vt-picker-card--row');
-                    if (input) {
-                        input.disabled = true;
-                    }
-                    if (orderLabel) {
-                        orderLabel.textContent = '';
-                    }
-                    if (badge) {
-                        badge.hidden = true;
-                    }
-                    if (star) {
-                        star.classList.remove('is-active');
-                        star.setAttribute('aria-pressed', 'false');
-                    }
-                    if (up) {
-                        up.disabled = true;
-                    }
-                    if (down) {
-                        down.disabled = true;
-                    }
-                    if (add) {
-                        add.disabled = limitReached;
-                    }
-                });
-
-                if (selectedCount) {
-                    selectedCount.textContent = count + ' / ' + maxPhotos;
-                }
-                if (selectedEmpty) {
-                    selectedEmpty.hidden = count > 0;
-                }
-                if (availableEmpty) {
-                    availableEmpty.hidden = availableCards.length > 0;
-                }
-                if (coverText) {
-                    if (effectiveCoverId === '') {
-                        coverText.textContent = 'Aucune photo sÃ©lectionnÃ©e : la premiÃ¨re photo servira de couverture par dÃ©faut.';
-                    } else {
-                        var coverCard = selectedCards.find(function (card) {
-                            return cardId(card) === effectiveCoverId;
-                        });
-                        coverText.textContent = 'Couverture : Â« ' + cardTitle(coverCard) + ' Â» '
-                            + (explicitCoverId !== '' ? '(choisie)' : '(par dÃ©faut : premiÃ¨re photo)');
-                    }
-                }
-                if (coverReset) {
-                    coverReset.hidden = explicitCoverId === '';
-                }
-
-                if (sortable) {
-                    sortable.refresh();
-                }
-                picker.classList.add('is-ready');
-            }
-
-            function addCard(card) {
-                if (!card || card.parentNode !== availableZone || cardsIn(selectedZone).length >= maxPhotos) {
-                    return;
-                }
-                card.classList.add('is-selected', 'vt-picker-card--row');
-                selectedZone.appendChild(card);
-                refresh();
-            }
-
-            function removeCard(card) {
-                if (!card || card.parentNode !== selectedZone) {
-                    return;
-                }
-                if (coverInput && coverInput.value === cardId(card)) {
-                    coverInput.value = '';
-                }
-                card.classList.remove('is-selected', 'vt-picker-card--row');
-                insertAvailable(card);
-                refresh();
-            }
-
-            picker.addEventListener('click', function (event) {
-                var add = event.target.closest('[data-vt-pick-add]');
-                if (add) {
-                    addCard(add.closest('[data-vt-picker-card]'));
-                    return;
-                }
-
-                var remove = event.target.closest('[data-vt-pick-remove]');
-                if (remove) {
-                    removeCard(remove.closest('[data-vt-picker-card]'));
-                    return;
-                }
-
-                var star = event.target.closest('[data-vt-cover-toggle]');
-                if (star) {
-                    var card = star.closest('[data-vt-picker-card]');
-                    if (!card || card.parentNode !== selectedZone || !coverInput) {
-                        return;
-                    }
-                    var id = cardId(card);
-                    coverInput.value = coverInput.value === id ? '' : id;
-                    refresh();
-                    return;
-                }
-
-                var reset = event.target.closest('[data-vt-cover-reset]');
-                if (reset) {
-                    if (coverInput) {
-                        coverInput.value = '';
-                    }
-                    refresh();
-                    return;
-                }
-
-                var move = event.target.closest('[data-vt-move-up], [data-vt-move-down]');
-                if (move) {
-                    var moveCard = move.closest('[data-vt-picker-card]');
-                    if (!moveCard || moveCard.parentNode !== selectedZone) {
-                        return;
-                    }
-                    if (move.hasAttribute('data-vt-move-up')) {
-                        var prev = moveCard.previousElementSibling;
-                        if (prev) {
-                            selectedZone.insertBefore(moveCard, prev);
-                        }
-                    } else {
-                        var next = moveCard.nextElementSibling;
-                        if (next) {
-                            selectedZone.insertBefore(moveCard, next.nextElementSibling);
-                        }
-                    }
-                    refresh();
-                    move.focus();
-                }
-            });
-
-            var sortable = null;
-            if (window.GalleryPlus && window.GalleryPlus.Sortable) {
-                sortable = window.GalleryPlus.Sortable.init({
-                    container: selectedZone,
-                    itemSelector: '[data-vt-picker-card]',
-                    handleSelector: '[data-vt-drag-handle]',
-                    ignoreSelector: 'button, input, a, select, textarea',
-                    axis: 'y',
-                    visual: 'clone',
-                    cloneClass: 'vt-picker-card--clone',
-                    cloneStyle: {
-                        opacity: '0.94',
-                        transform: 'rotate(1.2deg) scale(1.015)',
-                        boxShadow: '0 16px 36px rgba(0, 0, 0, 0.25)'
-                    },
-                    bodyClass: 'vt-picker-is-dragging',
-                    onReorder: refresh
-                });
-            }
-
-            refresh();
         });
     }
 
@@ -1383,7 +1073,7 @@
                 if (!filtered.length) {
                     var empty = document.createElement('div');
                     empty.className = 'vt-member-search__empty';
-                    empty.textContent = 'Aucun membre trouvÃ©.';
+                    empty.textContent = 'Aucun membre trouvé.';
                     list.appendChild(empty);
                 } else {
                     filtered.forEach(function (item, index) {
@@ -1570,12 +1260,12 @@
                 }
 
                 if (!url) {
-                    setStatus('Impossible dâ€™envoyer le message pour le moment.', 'error');
+                    setStatus('Impossible d’envoyer le message pour le moment.', 'error');
                     return;
                 }
 
                 sending = true;
-                setStatus('Envoi en coursâ€¦', '');
+                setStatus('Envoi en cours…', '');
                 if (submit) {
                     submit.disabled = true;
                 }
@@ -1608,7 +1298,7 @@
                             if (typeof form.reset === 'function') {
                                 form.reset();
                             }
-                            setStatus(payload.message || 'Votre message a bien Ã©tÃ© envoyÃ©.', 'success');
+                            setStatus(payload.message || 'Votre message a bien été envoyé.', 'success');
                             return;
                         }
 
@@ -1617,7 +1307,7 @@
                                 return payload.errors[key];
                             })
                             : [];
-                        var message = payload.message || 'Impossible dâ€™envoyer le message.';
+                        var message = payload.message || 'Impossible d’envoyer le message.';
 
                         if (errors.length) {
                             message += ' ' + errors.join(' ');
@@ -1630,7 +1320,7 @@
                         if (submit) {
                             submit.disabled = false;
                         }
-                        setStatus('Impossible dâ€™envoyer le message. VÃ©rifiez votre connexion et rÃ©essayez.', 'error');
+                        setStatus('Impossible d’envoyer le message. Vérifiez votre connexion et réessayez.', 'error');
                     });
             });
         });
@@ -3682,7 +3372,7 @@
                 }
 
                 addButton('Abandonner', 'abandon', false);
-                addButton('Laisser sur le site en statut annulÃ©', 'keep_cancelled', false);
+                addButton('Laisser sur le site en statut annulé', 'keep_cancelled', false);
                 addButton('Enlever du site', 'remove_site', true);
                 wrap.appendChild(actions);
                 dialog.appendChild(wrap);
@@ -3756,11 +3446,9 @@
         initSortableTables();
         initColorFields();
         initMemberVeils();
-        initStyleOptionCards();
         initCarousels();
         initDurationInputs();
         initVellumSeries();
-        initSeriesPicker();
         initMemberDialogs();
         initMemberSearch();
         initMemberContact();

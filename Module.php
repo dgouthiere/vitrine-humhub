@@ -5,7 +5,6 @@ namespace humhub\modules\vitrine;
 use humhub\modules\space\models\Space;
 use humhub\modules\vitrine\components\GalleryPresentation;
 use humhub\modules\vitrine\Module;
-use Yii;
 use yii\helpers\Json;
 use yii\helpers\Url;
 

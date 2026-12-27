@@ -3,7 +3,6 @@
 namespace humhub\modules\vitrine\models;
 
 use humhub\components\ActiveRecord;
-use Yii;
 use yii\db\ActiveQuery;
 use yii\helpers\Json;
 

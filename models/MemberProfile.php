@@ -5,7 +5,6 @@ namespace humhub\modules\vitrine\models;
 use humhub\components\ActiveRecord;
 use humhub\modules\file\models\File;
 use humhub\modules\user\models\User;
-use Yii;
 use yii\db\ActiveQuery;
 
 /**

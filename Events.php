@@ -4,10 +4,8 @@ namespace humhub\modules\vitrine;
 
 use humhub\helpers\ControllerHelper;
 use humhub\modules\admin\widgets\AdminMenu;
-use humhub\modules\gallery_plus\components\GalleryFilterCache;
 use humhub\modules\calendar\models\CalendarEntry;
 use humhub\modules\gallery_plus\components\GalleryFilterEvent;
-use humhub\modules\gallery_plus\components\GalleryFilterRegistry;
 use humhub\modules\gallery_plus\components\GalleryImageFormEvent;
 use humhub\modules\gallery_plus\models\GalleryImage;
 use humhub\modules\space\widgets\Menu;

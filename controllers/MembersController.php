@@ -6,7 +6,6 @@ use humhub\components\access\ControllerAccess;
 use humhub\components\Controller;
 use humhub\modules\vitrine\components\GalleryPhotoService;
 use humhub\modules\vitrine\components\MemberService;
-use Yii;
 use yii\helpers\Url;
 use yii\web\NotFoundHttpException;
 

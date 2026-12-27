@@ -2,7 +2,6 @@
 
 use humhub\helpers\Html;
 use humhub\modules\vitrine\assets\VitrineAsset;
-use yii\helpers\Url;
 
 /* @var $profile \humhub\modules\vitrine\models\MemberProfile */
 /* @var $errors string[] */

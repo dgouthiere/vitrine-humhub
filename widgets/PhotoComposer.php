@@ -3,7 +3,6 @@
 namespace humhub\modules\vitrine\widgets;
 
 use humhub\modules\vitrine\components\GalleryPresentation;
-use Yii;
 use yii\base\Widget;
 
 /**
