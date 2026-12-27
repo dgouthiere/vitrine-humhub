@@ -1,0 +1,113 @@
+<?php
+
+use humhub\helpers\Html;
+use humhub\modules\vitrine\assets\VitrineAsset;
+use humhub\modules\vitrine\models\Page;
+use yii\helpers\Url;
+
+/* @var $pages Page[] */
+
+VitrineAsset::register($this);
+$csrf = Html::hiddenInput(Yii::$app->request->csrfParam, Yii::$app->request->csrfToken);
+?>
+<div class="vt-admin">
+    <div class="panel panel-default">
+        <div class="panel-heading">
+            <strong>Vitrine</strong> — pages du site public
+        </div>
+        <div class="panel-body">
+            <div class="vt-admin-toolbar">
+                <div class="d-flex flex-wrap gap-2 align-items-center">
+                    <a class="btn btn-primary" href="<?= Html::encode(Url::to(['/vitrine/admin/edit'])) ?>">Nouvelle page</a>
+                    <a class="btn btn-light" href="<?= Html::encode(Url::to(['/vitrine/admin/members'])) ?>">Membres</a>
+                    <a class="btn btn-light" href="<?= Html::encode(Url::to(['/vitrine/admin/articles'])) ?>">Journal</a>
+                    <a class="btn btn-light" href="<?= Html::encode(Url::to(['/vitrine/admin/media-usage'])) ?>">Historique médias</a>
+                    <a class="btn btn-light" href="<?= Html::encode(Url::to(['/vitrine/config'])) ?>">Réglages</a>
+                    <span class="text-body-secondary small" data-vt-sort-status hidden>Enregistrement de l’ordre…</span>
+                </div>
+                <div class="d-flex flex-wrap gap-2">
+                    <a class="btn btn-light" href="<?= Html::encode(Url::to(['/vitrine'])) ?>" target="_blank" rel="noopener">Voir la vitrine</a>
+                </div>
+            </div>
+
+            <?php if (empty($pages)): ?>
+                <p class="text-body-secondary mb-0">Aucune page pour l’instant. Créez une première page pour construire la vitrine.</p>
+            <?php else: ?>
+                <p class="text-body-secondary small">
+                    Glissez une page par sa poignée <span class="vt-drag-handle-example" aria-hidden="true"><i class="fa fa-bars"></i></span> pour modifier l’ordre du menu.
+                </p>
+                <div class="table-responsive">
+                    <table class="table align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th>Page</th>
+                                <th>URL</th>
+                                <th>Statut</th>
+                                <th>Dernière publication</th>
+                                <th class="text-end">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody
+                            data-vt-sortable-pages
+                            data-vt-reorder-url="<?= Html::encode(Url::to(['/vitrine/admin/reorder'])) ?>"
+                            data-vt-csrf="<?= Html::encode(Yii::$app->request->csrfToken) ?>"
+                            data-vt-csrf-param="<?= Html::encode(Yii::$app->request->csrfParam) ?>"
+                        >
+                            <?php foreach ($pages as $page): ?>
+                                <?php
+                                $status = $page->getStatus();
+                                $statusClass = $status === Page::STATUS_PUBLISHED
+                                    ? 'text-bg-success'
+                                    : ($status === Page::STATUS_MODIFIED ? 'text-bg-warning' : 'text-bg-secondary');
+                                ?>
+                                <tr data-vt-page-id="<?= (int)$page->id ?>">
+                                    <td>
+                                        <span
+                                            class="vt-drag-handle"
+                                            data-vt-page-drag-handle
+                                            title="Glisser pour réordonner"
+                                            aria-label="Glisser pour réordonner la page <?= Html::encode($page->title) ?>"
+                                        ><i class="fa fa-bars" aria-hidden="true"></i></span>
+                                        <strong><?= Html::encode($page->title) ?></strong>
+                                        <?php if (!(bool)$page->show_in_menu): ?>
+                                            <span class="badge text-bg-light ms-1">Hors menu</span>
+                                        <?php endif; ?>
+                                    </td>
+                                    <td>
+                                        <code>/vitrine/page?slug=<?= Html::encode($page->slug) ?></code>
+                                    </td>
+                                    <td>
+                                        <span class="badge <?= $statusClass ?>"><?= Html::encode($page->getStatusLabel()) ?></span>
+                                    </td>
+                                    <td>
+                                        <?php if ($page->published_at): ?>
+                                            <?= Html::encode(Yii::$app->formatter->asDatetime($page->published_at, 'short')) ?>
+                                        <?php else: ?>
+                                            <span class="text-body-secondary">Jamais publiée</span>
+                                        <?php endif; ?>
+                                    </td>
+                                    <td class="text-end text-nowrap">
+                                        <a class="btn btn-sm btn-light" href="<?= Html::encode(Url::to(['/vitrine/admin/edit', 'id' => $page->id])) ?>">Modifier</a>
+                                        <a class="btn btn-sm btn-light" href="<?= Html::encode($page->getPreviewUrl()) ?>" target="_blank" rel="noopener">Aperçu</a>
+                                        <?php if ($page->isPublished()): ?>
+                                            <a class="btn btn-sm btn-light" href="<?= Html::encode($page->getPublicUrl()) ?>" target="_blank" rel="noopener">Voir</a>
+                                        <?php endif; ?>
+                                        <form
+                                            method="post"
+                                            action="<?= Html::encode(Url::to(['/vitrine/admin/delete', 'id' => $page->id])) ?>"
+                                            class="d-inline"
+                                            data-vt-confirm="Supprimer la page « <?= Html::encode($page->title) ?> » et toutes ses versions publiées ?"
+                                        >
+                                            <?= $csrf ?>
+                                            <button type="submit" class="btn btn-sm btn-outline-danger">Supprimer</button>
+                                        </form>
+                                    </td>
+                                </tr>
+                            <?php endforeach; ?>
+                        </tbody>
+                    </table>
+                </div>
+            <?php endif; ?>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,15 @@
+{
+    "id": "vitrine",
+    "name": "Vitrine",
+    "description": "Site vitrine public alimenté par les contenus et les photos HumHub.",
+    "version": "0.1.0",
+    "humhub": {
+        "minVersion": "1.19.0",
+        "maxVersion": "1.19"
+    },
+    "authors": [
+        {
+            "name": "dgouthiere"
+        }
+    ]
+}

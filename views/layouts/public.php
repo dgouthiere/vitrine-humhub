@@ -1,0 +1,91 @@
+<?php
+
+use humhub\helpers\Html;
+use humhub\modules\vitrine\models\Page;
+use humhub\modules\vitrine\Module;
+use yii\helpers\Url;
+
+/* @var $this \humhub\components\View */
+/* @var $content string */
+
+$module = Yii::$app->getModule('vitrine');
+$siteTitle = $module instanceof Module ? $module->getSiteTitle() : Yii::$app->name;
+$siteSubtitle = $module instanceof Module ? $module->getSiteSubtitle() : '';
+$siteName = trim($siteTitle . ' ' . $siteSubtitle);
+$pages = Page::findPublishedMenu();
+$currentSlug = (string)($this->params['vitrineCurrentSlug'] ?? '');
+$metaDescription = trim((string)($this->params['vitrineMetaDescription'] ?? ''));
+$isPreview = !empty($this->params['vitrinePreview']);
+$previewMessage = trim((string)($this->params['vitrinePreviewMessage'] ?? ''));
+$homeUrl = Url::to(['/vitrine']);
+$loginUrl = Url::to(['/user/auth/login']);
+$dashboardUrl = Url::to(['/dashboard']);
+$memberHomeUrl = $module instanceof Module ? $module->resolveMemberHomeUrl() : null;
+$memberUrl = Yii::$app->user->isGuest ? $loginUrl : ($memberHomeUrl ?? $dashboardUrl);
+$pageTitle = trim((string)$this->title);
+$documentTitle = $pageTitle !== '' && $pageTitle !== $siteName ? $pageTitle . ' — ' . $siteName : $siteName;
+
+// The public site is intentionally standalone: no HumHub theme/core assets,
+// only the small vitrine stylesheet and script.
+$assetsUrl = $module instanceof Module ? $module->getAssetsUrl() : '';
+$cssVersion = @filemtime(Yii::getAlias('@vitrine/resources/css/vitrine.css')) ?: '';
+$jsVersion = @filemtime(Yii::getAlias('@vitrine/resources/js/vitrine.js')) ?: '';
+?>
+<!DOCTYPE html>
+<html lang="<?= Html::encode(Yii::$app->language) ?>">
+<head>
+    <meta charset="<?= Html::encode(Yii::$app->charset) ?>">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title><?= Html::encode($documentTitle) ?></title>
+    <?php if ($metaDescription !== ''): ?>
+        <meta name="description" content="<?= Html::encode($metaDescription) ?>">
+    <?php endif; ?>
+    <link rel="stylesheet" href="<?= Html::encode($assetsUrl . '/css/vitrine.css?v=' . $cssVersion) ?>">
+</head>
+<body class="vt-site">
+
+<?php if ($isPreview): ?>
+    <p class="vt-preview-banner">
+        <?= Html::encode($previewMessage !== '' ? $previewMessage : 'Aperçu du brouillon — cette page n’est pas encore publiée sur le site public.') ?>
+    </p>
+<?php endif; ?>
+
+<header class="vt-header">
+    <div class="vt-wrap vt-header__inner">
+        <a class="vt-brand" href="<?= Html::encode($homeUrl) ?>" aria-label="<?= Html::encode($siteName) ?> — Accueil">
+            <span class="vt-brand__top"><?= Html::encode($siteTitle) ?></span>
+            <?php if ($siteSubtitle !== ''): ?>
+                <span class="vt-brand__bottom"><?= Html::encode($siteSubtitle) ?></span>
+            <?php endif; ?>
+        </a>
+
+        <nav class="vt-nav" aria-label="Navigation principale">
+            <?php foreach ($pages as $page): ?>
+                <?php $isActive = $currentSlug !== '' && $currentSlug === $page->slug; ?>
+                <a
+                    class="vt-nav__link<?= $isActive ? ' is-active' : '' ?>"
+                    href="<?= Html::encode(Url::to(['/vitrine/page', 'slug' => $page->slug])) ?>"
+                    <?= $isActive ? 'aria-current="page"' : '' ?>
+                ><?= Html::encode($page->getMenuLabel()) ?></a>
+            <?php endforeach; ?>
+
+            <a class="vt-nav__link" href="<?= Html::encode($memberUrl) ?>">Espace membres</a>
+        </nav>
+    </div>
+</header>
+
+<main class="vt-main" id="main-content">
+    <div class="vt-wrap">
+        <?= $content ?>
+    </div>
+</main>
+
+<footer class="vt-footer">
+    <div class="vt-wrap vt-footer__inner">
+        <p>&copy; <?= date('Y') ?> <?= Html::encode($siteName) ?></p>
+    </div>
+</footer>
+
+<script src="<?= Html::encode($assetsUrl . '/js/vitrine.js?v=' . $jsVersion) ?>"></script>
+</body>
+</html>

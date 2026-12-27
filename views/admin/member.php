@@ -1,0 +1,262 @@
+<?php
+
+use humhub\helpers\Html;
+use humhub\modules\vitrine\assets\VitrineAsset;
+use humhub\modules\vitrine\components\GalleryPhotoService;
+use humhub\modules\vitrine\components\MemberService;
+use humhub\modules\vitrine\models\MemberProfile;
+use humhub\modules\vitrine\models\MemberPresentation;
+use humhub\modules\vitrine\models\MemberSeries;
+use yii\helpers\Url;
+
+/* @var $profile MemberProfile */
+/* @var $block array<string, mixed> */
+/* @var $validationErrors string[] */
+/* @var $presentations MemberPresentation[] */
+/* @var $seriesList MemberSeries[] */
+
+VitrineAsset::register($this);
+$csrf = Html::hiddenInput(Yii::$app->request->csrfParam, Yii::$app->request->csrfToken);
+$status = (int)$profile->status;
+$statusClass = $status === MemberProfile::STATUS_APPROVED
+    ? 'text-bg-success'
+    : ($status === MemberProfile::STATUS_SUBMITTED
+        ? 'text-bg-warning'
+        : ($status === MemberProfile::STATUS_REJECTED ? 'text-bg-danger' : 'text-bg-secondary'));
+$user = $profile->user;
+$canApprove = empty($validationErrors) && $status !== MemberProfile::STATUS_APPROVED;
+$portraitUrl = GalleryPhotoService::portraitUrl((int)$profile->portrait_file_id ?: null, 320);
+$maxSeries = MemberService::maxSeries();
+?>
+<div class="vt-admin">
+    <div class="vt-admin-toolbar">
+        <div class="d-flex flex-wrap gap-2 align-items-center">
+            <a class="btn btn-sm btn-light" href="<?= Html::encode(Url::to(['/vitrine/admin/members'])) ?>">← Membres</a>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <a class="btn btn-sm btn-light" href="<?= Html::encode(Url::to(['/vitrine/admin/members'])) ?>">Toutes les demandes</a>
+        </div>
+    </div>
+
+    <div class="panel panel-default">
+        <div class="panel-heading d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <span>
+                <strong><?= Html::encode($profile->getDisplayName() ?: 'Membre #' . (int)$profile->user_id) ?></strong>
+                <?php if ($user !== null): ?>
+                    <span class="text-body-secondary small">— <?= Html::encode($user->displayName) ?></span>
+                <?php endif; ?>
+            </span>
+            <span class="badge <?= $statusClass ?>"><?= Html::encode($profile->getStatusLabel()) ?></span>
+        </div>
+        <div class="panel-body">
+            <?php if ($status === MemberProfile::STATUS_REJECTED && trim((string)$profile->rejection_reason) !== ''): ?>
+                <div class="alert alert-danger">
+                    <strong>Motif du refus :</strong> <?= nl2br(Html::encode((string)$profile->rejection_reason)) ?>
+                </div>
+            <?php endif; ?>
+
+            <?php if (!empty($validationErrors)): ?>
+                <div class="alert alert-warning">
+                    <strong>Ce profil ne peut pas être validé en l’état :</strong>
+                    <ul class="mb-0 mt-2">
+                        <?php foreach ($validationErrors as $error): ?>
+                            <li><?= Html::encode($error) ?></li>
+                        <?php endforeach; ?>
+                    </ul>
+                </div>
+            <?php endif; ?>
+
+            <?php if ($profile->submitted_at): ?>
+                <p class="text-body-secondary small">
+                    Dernière soumission : <?= Html::encode(Yii::$app->formatter->asDatetime($profile->submitted_at, 'short')) ?>
+                </p>
+            <?php endif; ?>
+
+            <?php if ($status === MemberProfile::STATUS_SUBMITTED): ?>
+                <div class="d-flex flex-wrap gap-2 align-items-start mb-4">
+                    <?php if ($canApprove): ?>
+                        <form method="post" action="<?= Html::encode(Url::to(['/vitrine/admin/approve-member', 'id' => $profile->id])) ?>">
+                            <?= $csrf ?>
+                            <button type="submit" class="btn btn-primary">Valider et publier</button>
+                        </form>
+                    <?php endif; ?>
+                    <form method="post" action="<?= Html::encode(Url::to(['/vitrine/admin/reject-member', 'id' => $profile->id])) ?>" class="vt-admin-reject-form">
+                        <?= $csrf ?>
+                        <label class="form-label" for="vt-member-reject-reason">Motif du refus (optionnel)</label>
+                        <textarea class="form-control" id="vt-member-reject-reason" name="reason" rows="2" maxlength="500"></textarea>
+                        <button type="submit" class="btn btn-outline-danger mt-2">Refuser</button>
+                    </form>
+                </div>
+                <?php if ($profile->hasPublishedPresentation()): ?>
+                    <div class="alert alert-info">
+                        Une présentation validée est déjà publiée sur la vitrine. La valider remplacera cette présentation publique ; l’ancienne restera dans l’historique du membre.
+                    </div>
+                <?php endif; ?>
+            <?php elseif ($status === MemberProfile::STATUS_APPROVED): ?>
+                <div class="alert alert-success">Ce membre est publié sur la vitrine.</div>
+            <?php elseif ($canApprove): ?>
+                <div class="d-flex flex-wrap gap-2 align-items-center mb-4">
+                    <form method="post" action="<?= Html::encode(Url::to(['/vitrine/admin/approve-member', 'id' => $profile->id])) ?>">
+                        <?= $csrf ?>
+                        <button type="submit" class="btn btn-primary">Valider et publier</button>
+                    </form>
+                    <span class="text-body-secondary small">Vous pouvez valider directement ce profil prérempli par l’administration.</span>
+                </div>
+                <?php if ($profile->hasPublishedPresentation()): ?>
+                    <div class="alert alert-info">
+                        Une présentation validée est déjà publiée sur la vitrine. La valider remplacera cette présentation publique ; l’ancienne restera dans l’historique du membre.
+                    </div>
+                <?php endif; ?>
+            <?php endif; ?>
+
+            <div class="panel panel-default">
+                <div class="panel-heading d-flex flex-wrap justify-content-between align-items-center gap-2">
+                    <strong>Profil du membre</strong>
+                    <a class="btn btn-sm btn-light" href="<?= Html::encode(Url::to(['/vitrine/admin/member-appearance', 'id' => $profile->id])) ?>">Gérer l’apparence</a>
+                </div>
+                <div class="panel-body">
+                    <form method="post" action="<?= Html::encode(Url::to(['/vitrine/admin/member-save-profile', 'id' => $profile->id])) ?>" enctype="multipart/form-data">
+                        <?= $csrf ?>
+                        <div class="row g-4">
+                            <div class="col-md-3">
+                                <div class="vt-member-portrait">
+                                    <?php if ($portraitUrl !== ''): ?>
+                                        <img src="<?= Html::encode($portraitUrl) ?>" alt="Photo d’identité">
+                                    <?php else: ?>
+                                        <div class="vt-member-portrait__empty">Aucune photo d’identité</div>
+                                    <?php endif; ?>
+                                </div>
+                                <label class="form-label mt-2" for="vt-admin-member-portrait">Photo d’identité</label>
+                                <input class="form-control" type="file" id="vt-admin-member-portrait" name="portrait" accept="image/jpeg,image/png,image/webp,image/gif">
+                                <div class="form-text">JPG, PNG, WEBP ou GIF — 5 Mo maximum.</div>
+                                <?php if ((int)$profile->portrait_file_id > 0): ?>
+                                    <label class="form-check mt-2">
+                                        <input class="form-check-input" type="checkbox" name="remove_portrait" value="1">
+                                        <span class="form-check-label">Supprimer la photo actuelle</span>
+                                    </label>
+                                <?php endif; ?>
+                            </div>
+                            <div class="col-md-9">
+                                <div class="row g-3">
+                                    <div class="col-md-6">
+                                        <label class="form-label" for="vt-admin-member-first-name">Prénom</label>
+                                        <input type="text" class="form-control" id="vt-admin-member-first-name" name="first_name" value="<?= Html::encode((string)$profile->first_name) ?>" maxlength="120">
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label" for="vt-admin-member-last-name">Nom</label>
+                                        <input type="text" class="form-control" id="vt-admin-member-last-name" name="last_name" value="<?= Html::encode((string)$profile->last_name) ?>" maxlength="120">
+                                    </div>
+                                </div>
+                                <div class="mt-3">
+                                    <label class="form-label" for="vt-admin-member-bio">Présentation (optionnelle)</label>
+                                    <textarea class="form-control" id="vt-admin-member-bio" name="bio" rows="4" maxlength="4000"><?= Html::encode((string)$profile->bio) ?></textarea>
+                                </div>
+                                <?= $this->render('@vitrine/views/member/_profile_links_fields', ['profile' => $profile]) ?>
+                                <div class="mt-3">
+                                    <button type="submit" class="btn btn-light">Enregistrer le profil</button>
+                                </div>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <div class="panel panel-default">
+                <div class="panel-heading d-flex flex-wrap justify-content-between align-items-center gap-2">
+                    <strong>Séries du membre</strong>
+                    <span class="text-body-secondary small"><?= count($seriesList) ?> / <?= (int)$maxSeries ?> série(s)</span>
+                </div>
+                <div class="panel-body">
+                    <?php if (empty($seriesList)): ?>
+                        <p class="text-body-secondary">Aucune série pour ce membre.</p>
+                    <?php else: ?>
+                        <?php foreach ($seriesList as $memberSeries): ?>
+                            <?php
+                            $seriesImages = [];
+                            foreach ($memberSeries->photos as $photo) {
+                                $seriesImages[] = (int)$photo->image_id;
+                            }
+                            $seriesImages = GalleryPhotoService::imagesByIds(
+                                $seriesImages,
+                                true,
+                                \humhub\modules\vitrine\models\MediaUsage::TARGET_MEMBER_PAGE,
+                                (int)$profile->id,
+                                false,
+                            );
+                            ?>
+                            <div class="vt-member-series-card">
+                                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                                    <div>
+                                        <strong><?= Html::encode((string)$memberSeries->title) ?></strong>
+                                        <span class="badge text-bg-light ms-2"><?= Html::encode(MemberService::seriesDisplayLabel((string)$memberSeries->display_mode)) ?></span>
+                                        <span class="text-body-secondary small ms-2"><?= count($seriesImages) ?> photo(s)</span>
+                                    </div>
+                                    <div class="d-flex flex-wrap gap-2">
+                                        <a class="btn btn-sm btn-light" href="<?= Html::encode(Url::to(['/vitrine/admin/member-series', 'id' => $profile->id, 'series' => $memberSeries->id])) ?>">Modifier</a>
+                                        <form
+                                            method="post"
+                                            action="<?= Html::encode(Url::to(['/vitrine/admin/member-delete-series', 'id' => $memberSeries->id])) ?>"
+                                            data-vt-confirm="Supprimer la série « <?= Html::encode((string)$memberSeries->title) ?> » ?"
+                                        >
+                                            <?= $csrf ?>
+                                            <button type="submit" class="btn btn-sm btn-outline-danger">Supprimer</button>
+                                        </form>
+                                    </div>
+                                </div>
+                                <?php if (!empty($seriesImages)): ?>
+                                    <div class="vt-member-series-card__thumbs">
+                                        <?php foreach ($seriesImages as $image): ?>
+                                            <?php $imgTitle = (string)($image['title'] ?? ''); ?>
+                                            <button
+                                                type="button"
+                                                class="vt-photo"
+                                                data-vt-lightbox
+                                                data-full="<?= Html::encode($image['full'] ?? $image['url'] ?? '') ?>"
+                                                data-caption="<?= Html::encode($imgTitle) ?>"
+                                                aria-label="Agrandir : <?= Html::encode($imgTitle) ?>"
+                                            >
+                                                <img src="<?= Html::encode($image['thumb'] ?? $image['url'] ?? '') ?>" alt="<?= Html::encode($image['alt'] ?? $imgTitle) ?>" loading="lazy">
+                                            </button>
+                                        <?php endforeach; ?>
+                                    </div>
+                                <?php endif; ?>
+                            </div>
+                        <?php endforeach; ?>
+                    <?php endif; ?>
+
+                    <div class="mt-3">
+                        <?php if (count($seriesList) < (int)$maxSeries): ?>
+                            <a class="btn btn-light" href="<?= Html::encode(Url::to(['/vitrine/admin/member-series', 'id' => $profile->id])) ?>">+ Ajouter une série</a>
+                        <?php else: ?>
+                            <span class="text-body-secondary small">Nombre maximum de séries atteint.</span>
+                        <?php endif; ?>
+                    </div>
+                </div>
+            </div>
+
+            <h4 class="h5 mt-3">Aperçu de la page membre</h4>
+            <div class="vt-admin-member-preview">
+                <?= $this->render('@vitrine/views/member/_block', ['member' => $block]) ?>
+            </div>
+        </div>
+    </div>
+
+    <?php if (!empty($presentations)): ?>
+        <div class="panel panel-default">
+            <div class="panel-heading">Historique des présentations publiées</div>
+            <div class="panel-body">
+                <ul class="mb-0">
+                    <?php foreach ($presentations as $presentation): ?>
+                        <li>
+                            <?= Html::encode(Yii::$app->formatter->asDatetime($presentation->created_at, 'short')) ?>
+                            — version #<?= (int)$presentation->id ?>
+                            <?php if ((int)$presentation->id === (int)$profile->getPresentations()->select('id')->orderBy(['id' => SORT_DESC])->scalar()): ?>
+                                <span class="badge text-bg-success ms-1">Actuelle</span>
+                            <?php endif; ?>
+                        </li>
+                    <?php endforeach; ?>
+                </ul>
+            </div>
+        </div>
+    <?php endif; ?>
+</div>
