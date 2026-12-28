@@ -15,7 +15,22 @@ class VitrineAsset extends AssetBundle
     ];
 
     public $css = [
-        'css/vitrine.css',
+        'css/public-base.css',
+        'css/presentations.css',
+        'css/events.css',
+        'css/lightbox.css',
+        'css/admin.css',
+        'css/member-blocks.css',
+        'css/member-area.css',
+        'css/member-pages.css',
+        'css/event-posters.css',
+        'css/builder.css',
+        'css/journal.css',
+        'css/composer.css',
+        'css/admin-media.css',
+        'css/shared-controls.css',
+        'css/feed.css',
+        'css/builder-overlays.css',
     ];
 
     public $js = [

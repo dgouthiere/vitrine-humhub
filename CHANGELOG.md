@@ -15,6 +15,11 @@ Toutes les évolutions notables du module Vitrine sont consignées dans ce fichi
 - Alignement des champs Présentation/commentaire partagé et curseur « Largeur de la colonne texte » ; correction du mode Texte + images (grille adaptative qui remplit la colonne média).
 - Libellés simplifiés (aide du constructeur Journal/Agenda, « Ouvrir dans le Calendrier », « Voir/Modifier », suppression des liens Aperçu/Voir sur la liste des pages, position du texte « À gauche »/« À droite »).
 
+### Qualité — Organisation des CSS
+- Découpage de `resources/css/vitrine.css` (5 237 lignes) en 16 feuilles par domaine, concaténées dans l’ordre d’origine (aucune règle modifiée, aucun changement de rendu).
+- `VitrineAsset` charge les 16 feuilles dans l’ordre ; `views/layouts/public.php` ne charge que les 9 feuilles utiles au site public (version par fichier).
+- Stabilité Playwright : nouvelle tentative de connexion admin si l’étape mot de passe rebondit sur l’étape utilisateur (course de session).
+
 ### Qualité — Lot 2 (tests automatisés)
 - Ajout d’un harnais PHPUnit exécutable dans l’environnement HumHub (`tests/`).
 - Lot T1 : tests unitaires sans base pour `GalleryPresentation` (15 modes, alias, normalisation, options) et `PostPresentation` (présentation, largeur à la une, catégories).

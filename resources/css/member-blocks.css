@@ -1,0 +1,102 @@
+/* -------------------------------------------------------------------------
+ * Member blocks (public site, member area and admin preview)
+ * ---------------------------------------------------------------------- */
+
+.vt-members {
+    display: flex;
+    flex-direction: column;
+    gap: clamp(32px, 4vw, 56px);
+}
+
+.vt-member-block {
+    --vt-row-height: clamp(140px, 13vw, 230px);
+    padding-top: clamp(24px, 3vw, 40px);
+    border-top: 1px solid var(--vt-line, #e5e5e5);
+}
+
+.vt-member-block:first-child {
+    padding-top: 0;
+    border-top: 0;
+}
+
+.vt-member-block__head {
+    display: grid;
+    grid-template-columns: 160px minmax(0, 1fr);
+    gap: clamp(20px, 3vw, 40px);
+    align-items: start;
+}
+
+.vt-member-block__portrait {
+    display: block;
+    width: 160px;
+    height: 127px;
+    object-fit: cover;
+    background: #f2f2f2;
+    border-radius: 2px;
+}
+
+.vt-member-block__intro {
+    min-width: 0;
+}
+
+.vt-member-block__name {
+    margin: 0 0 10px;
+    font-family: "Palatino Linotype", "Book Antiqua", Palatino, Georgia, serif;
+    font-size: clamp(1.6rem, 2.4vw, 2.15rem);
+    font-weight: 400;
+    line-height: 1.2;
+}
+
+.vt-member-block__bio {
+    max-width: 860px;
+    color: #3e3e3e;
+    line-height: 1.7;
+}
+
+.vt-member-block__bio p {
+    margin: 0 0 10px;
+}
+
+.vt-member-block__bio p:last-child {
+    margin-bottom: 0;
+}
+
+.vt-member-series {
+    margin-top: clamp(20px, 2.5vw, 32px);
+}
+
+.vt-member-series__title {
+    margin: 0 0 12px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--vt-line, #e5e5e5);
+    font-family: "Palatino Linotype", "Book Antiqua", Palatino, Georgia, serif;
+    font-size: clamp(1.2rem, 1.7vw, 1.55rem);
+    font-weight: 400;
+}
+
+.vt-member-series__row .vt-photo img {
+    height: var(--vt-row-height);
+}
+
+.vt-admin-member-thumb {
+    display: inline-block;
+    width: 36px;
+    height: 36px;
+    margin: 0 6px 0 2px;
+    object-fit: cover;
+    border-radius: 50%;
+    vertical-align: middle;
+    background: #e9e9e9;
+}
+
+.vt-admin-member-preview {
+    padding: 20px;
+    border: 1px solid #e5e5e5;
+    border-radius: 4px;
+    background: #ffffff;
+}
+
+.vt-admin-reject-form {
+    max-width: 460px;
+}
+

@@ -28,7 +28,17 @@ $documentTitle = $pageTitle !== '' && $pageTitle !== $siteName ? $pageTitle . ' 
 // The public site is intentionally standalone: no HumHub theme/core assets,
 // only the small vitrine stylesheet and script.
 $assetsUrl = $module instanceof Module ? $module->getAssetsUrl() : '';
-$cssVersion = @filemtime(Yii::getAlias('@vitrine/resources/css/vitrine.css')) ?: '';
+$publicCssFiles = [
+    'public-base.css',
+    'presentations.css',
+    'events.css',
+    'lightbox.css',
+    'member-blocks.css',
+    'member-area.css',
+    'member-pages.css',
+    'event-posters.css',
+    'journal.css',
+];
 $jsVersion = @filemtime(Yii::getAlias('@vitrine/resources/js/vitrine.js')) ?: '';
 ?>
 <!DOCTYPE html>
@@ -40,7 +50,10 @@ $jsVersion = @filemtime(Yii::getAlias('@vitrine/resources/js/vitrine.js')) ?: ''
     <?php if ($metaDescription !== ''): ?>
         <meta name="description" content="<?= Html::encode($metaDescription) ?>">
     <?php endif; ?>
-    <link rel="stylesheet" href="<?= Html::encode($assetsUrl . '/css/vitrine.css?v=' . $cssVersion) ?>">
+    <?php foreach ($publicCssFiles as $cssFile): ?>
+        <?php $cssVersion = @filemtime(Yii::getAlias('@vitrine/resources/css/' . $cssFile)) ?: ''; ?>
+        <link rel="stylesheet" href="<?= Html::encode($assetsUrl . '/css/' . $cssFile . '?v=' . $cssVersion) ?>">
+    <?php endforeach; ?>
 </head>
 <body class="vt-site">
 

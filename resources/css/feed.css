@@ -1,0 +1,56 @@
+/* Feed post "Article Vitrine" admin indicator */
+
+.vt-post-tag-host {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-top: 8px;
+}
+
+.vt-post-tag-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: #e6f4ea;
+    color: #1e6b3a;
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.vt-post-vitrine-edit {
+    margin-top: 16px;
+    padding: 12px 14px;
+    border: 1px solid #dde3e7;
+    border-radius: 6px;
+    background: #f7f9fa;
+}
+
+.vt-post-vitrine-edit:empty {
+    display: none;
+}
+
+.vt-post-vitrine-edit .form-check {
+    margin-bottom: 0;
+}
+
+.vt-post-vitrine-edit .form-text {
+    margin-top: 4px;
+}
+
+.vt-post-vitrine-edit.is-busy {
+    opacity: 0.65;
+}
+
+.vt-post-vitrine-edit__feedback {
+    margin-top: 4px;
+    color: #a94442;
+}
+
+.vt-post-vitrine-edit__feedback:empty {
+    display: none;
+}
+

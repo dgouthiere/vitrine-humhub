@@ -25,7 +25,9 @@ Module HumHub 1.19 de site vitrine public alimenté par les contenus et les phot
 - `views/` : vues publiques et administration ; rendu photo partagé `_gallery_media.php` ; composeur `widgets/views/photo-composer.php` ; champs d’options `_presentation_option_fields.php`.
 - `widgets/PhotoComposer.php` : composeur unique photos + aperçu pour pages, séries et articles.
 - `resources/js/vitrine.js` : interactions front (composeur, présentations, dialogues, Pjax, administration).
-- `resources/css/vitrine.css` : styles public et administration.
+- `resources/css/` : feuilles découpées par domaine, chargées dans l’ordre d’origine par `VitrineAsset` :
+  - site public : `public-base.css`, `presentations.css`, `events.css`, `lightbox.css`, `member-blocks.css`, `member-area.css`, `member-pages.css`, `event-posters.css`, `journal.css` (seules ces feuilles sont chargées par `views/layouts/public.php`) ;
+  - construction, espace membre et administration : `admin.css`, `builder.css`, `admin-media.css`, `composer.css`, `shared-controls.css`, `feed.css`, `builder-overlays.css`.
 - `migrations/` : schéma et migrations additives.
 
 ## Prérequis et installation
@@ -49,7 +51,7 @@ php yii cache/flush-all
 - La branche stable `main` n’est pas utilisée à ce stade ; elle pourra être créée lors de la première mise en production validée.
 - Vérifier la syntaxe PHP et JS avant commit (voir `.github/workflows/ci.yml`).
 - Après modification de `resources/js` ou `resources/css`, vider les assets compilés et le cache.
-- Les tests sont actuellement manuels (voir la synthèse technique et le guide utilisateur) ; une base de tests automatisés est prévue au Lot 2 du plan qualité.
+- Tests automatisés : PHPUnit (unitaires, intégration sur `humhub_test`, permissions) dans `tests/README.md` et Playwright headless dans `tests/e2e/README.md`.
 
 ## Notes de compatibilité
 

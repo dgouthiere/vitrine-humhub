@@ -1,0 +1,127 @@
+/* Photo composer feedback */
+
+.vt-photo-composer__status {
+    margin: 0 0 8px;
+    color: #1e6b3a;
+    font-size: 0.82rem;
+    font-weight: 600;
+}
+
+.vt-photo-composer__status:empty {
+    display: none;
+}
+
+.vt-photo-composer__js-warning {
+    margin: 0 0 10px;
+    padding: 8px 10px;
+    border: 1px solid #e0b252;
+    border-radius: 6px;
+    background: #fff8e1;
+    color: #6b4e00;
+    font-size: 0.82rem;
+    line-height: 1.4;
+}
+
+.vt-composer-item.is-just-added {
+    outline: 3px solid #2e7d32;
+    outline-offset: 2px;
+    box-shadow: 0 0 0 5px rgba(46, 125, 50, 0.16);
+}
+
+/* Presentation explanation box */
+
+.vt-presentation-help {
+    display: flex;
+    align-items: center;
+    min-height: 42px;
+    padding: 8px 12px;
+    border: 1px solid #e1e4e6;
+    border-radius: 6px;
+    background: #f7f9fa;
+    color: #4a4a4a;
+    font-size: 0.86rem;
+    line-height: 1.45;
+}
+
+.vt-presentation-help:empty {
+    display: none;
+}
+
+.vt-presentation-row {
+    align-items: stretch;
+}
+
+.vt-presentation-row > [class*="col-"] {
+    display: flex;
+    flex-direction: column;
+}
+
+.vt-presentation-row .form-select {
+    flex: 1 1 auto;
+    min-height: 42px;
+}
+
+.vt-presentation-row .vt-presentation-help {
+    flex: 1 1 auto;
+    min-height: 42px;
+}
+
+.vt-range-inline {
+    display: flex;
+    flex-direction: column;
+}
+
+.vt-range-inline > .form-label {
+    flex: 0 0 auto;
+    margin-bottom: 0.5rem;
+}
+
+.vt-range-inline > .form-range {
+    flex: 0 0 auto;
+    width: 50%;
+    height: 34px;
+    margin: 0;
+}
+
+/* Shared confirmation dialog */
+
+.vt-confirm-dialog {
+    width: min(440px, calc(100% - 32px));
+    max-width: none;
+    padding: 0;
+    border: 0;
+    border-radius: 10px;
+    background: #ffffff;
+    color: #212529;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+}
+
+.vt-confirm-dialog::backdrop {
+    background: rgba(20, 20, 20, 0.55);
+    backdrop-filter: blur(2px);
+}
+
+.vt-confirm-dialog__content {
+    padding: 22px;
+}
+
+.vt-confirm-dialog__title {
+    margin: 0 0 10px;
+    color: #212529;
+    font-size: 1.1rem;
+    font-weight: 600;
+}
+
+.vt-confirm-dialog__message {
+    margin: 0 0 18px;
+    color: #495057;
+    line-height: 1.5;
+}
+
+.vt-confirm-dialog__actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 8px;
+}
+

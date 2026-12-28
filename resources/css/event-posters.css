@@ -1,0 +1,185 @@
+/* Calendar event illustrations in the public events block and admin editor */
+
+.vt-event--poster {
+    grid-template-columns: 150px 190px minmax(0, 1fr);
+    gap: clamp(18px, 3vw, 36px);
+}
+
+.vt-event--poster-left .vt-event__date {
+    order: 1;
+}
+
+.vt-event--poster-left .vt-event__poster {
+    order: 2;
+}
+
+.vt-event--poster-left .vt-event__body {
+    order: 3;
+}
+
+.vt-event--poster-right {
+    grid-template-columns: 150px minmax(0, 1fr) 190px;
+}
+
+.vt-event--poster-right .vt-event__date {
+    order: 1;
+}
+
+.vt-event--poster-right .vt-event__body {
+    order: 2;
+}
+
+.vt-event--poster-right .vt-event__poster {
+    order: 3;
+}
+
+.vt-event__poster {
+    display: block;
+    align-self: start;
+    width: 190px;
+    max-width: 100%;
+    padding: 0;
+    border: 0;
+    border-radius: 2px;
+    background: #f0eee8;
+    cursor: zoom-in;
+    overflow: hidden;
+}
+
+.vt-event__poster img {
+    display: block;
+    width: 100%;
+    height: auto;
+    max-height: 280px;
+    object-fit: contain;
+    background: #f0eee8;
+}
+
+.vt-event__gallery {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+    gap: 8px;
+    max-width: 540px;
+    margin: 12px 0 0;
+}
+
+.vt-event__gallery-item {
+    display: block;
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    padding: 0;
+    border: 0;
+    overflow: hidden;
+    background: #f0eee8;
+    cursor: zoom-in;
+}
+
+.vt-event__gallery-item img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.vt-event__documents {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin: 14px 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.vt-event__document {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 6px;
+    width: fit-content;
+    border-bottom: 1px solid var(--vt-line);
+    color: var(--vt-ink);
+    font-size: 0.84rem;
+    text-decoration: none;
+}
+
+.vt-event__document:hover,
+.vt-event__document:focus-visible {
+    border-bottom-color: var(--vt-ink);
+    text-decoration: none;
+}
+
+.vt-event__document-title {
+    font-weight: 600;
+}
+
+.vt-event__document-meta {
+    color: var(--vt-muted);
+    font-size: 0.74rem;
+}
+
+.vt-event-posters {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.vt-event-poster-row {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 12px;
+    border: 1px solid #e5e5e5;
+    border-radius: 4px;
+    background: #fafafa;
+}
+
+.vt-event-poster-row__info {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.vt-event-poster-row--selected {
+    border-color: #b8c4cc;
+    background: #ffffff;
+}
+
+.vt-event-poster-row__select-toggle {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 0;
+    cursor: pointer;
+}
+
+.vt-event-poster-row__select-toggle .form-check-input {
+    flex: 0 0 auto;
+    margin-top: 0;
+}
+
+.vt-event-poster-row__select-label {
+    display: inline-block;
+    padding: 2px 7px;
+    border: 1px solid #d5dadd;
+    border-radius: 3px;
+    background: #f1f4f6;
+    color: #555555;
+    font-size: 0.68rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.vt-event-poster-row--selected .vt-event-poster-row__select-label {
+    border-color: #1b5e8f;
+    background: #1b5e8f;
+    color: #ffffff;
+}
+
+.vt-event-poster-row__select-help {
+    margin-top: 4px;
+    line-height: 1.4;
+}
+

@@ -1,0 +1,90 @@
+/* Admin media usage history */
+
+.vt-media-usage-filters {
+    margin-bottom: 16px;
+    padding: 12px;
+    border: 1px solid #e5e5e5;
+    border-radius: 6px;
+    background: #fafafa;
+}
+
+.vt-media-usage-table th {
+    white-space: nowrap;
+    font-size: 0.78rem;
+    color: #6d6d6d;
+    font-weight: 600;
+}
+
+.vt-media-usage__thumb-cell {
+    width: 1%;
+    white-space: nowrap;
+}
+
+.vt-media-usage__thumb-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 64px;
+    height: 72px;
+    padding: 3px;
+    border: 1px solid #e5e5e5;
+    border-radius: 4px;
+    background: #f4f4f4;
+}
+
+.vt-media-usage__thumb {
+    display: block;
+    width: auto;
+    height: 64px;
+    max-width: 140px;
+    border-radius: 2px;
+    object-fit: contain;
+}
+
+.vt-media-usage__thumb-empty {
+    color: #999999;
+}
+
+.vt-media-usage__title {
+    display: block;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.vt-media-usage__meta {
+    color: #6d6d6d;
+    font-size: 0.76rem;
+    overflow-wrap: anywhere;
+}
+
+.vt-media-usage__gallery--feed {
+    color: #6d6d6d;
+    font-style: italic;
+}
+
+.vt-media-usage__state {
+    display: inline-block;
+    padding: 1px 7px;
+    border-radius: 999px;
+    background: #eef1f3;
+    color: #31414a;
+    font-size: 0.75rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.vt-media-usage__state--published {
+    background: #e6f4ea;
+    color: #1e6b3a;
+}
+
+.vt-media-usage__state--reserved {
+    background: #fff4db;
+    color: #7a5200;
+}
+
+.vt-media-usage__state--withdrawn {
+    background: #f1e9f7;
+    color: #5a3a75;
+}
+
