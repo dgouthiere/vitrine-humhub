@@ -76,6 +76,8 @@ test('page membre : séries et dialogue de série', async ({ page }) => {
 
   await expect(page.locator('[data-vt-member-page]')).toBeVisible();
   await expect(page.locator('.vt-member-hero__name')).toBeVisible();
+  await expect(page.locator('.vt-member-page__top .vt-back-link')).toHaveCount(1);
+  await expect(page.locator('.vt-member-page__top')).not.toContainText('Vitrine');
   const cards = page.locator('.vt-series-card');
   await expect(cards.first()).toBeVisible();
   expect(await cards.count()).toBeGreaterThan(0);

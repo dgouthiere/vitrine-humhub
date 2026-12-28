@@ -43,7 +43,6 @@ $openSeriesKey = trim((string)Yii::$app->request->get('serie', ''));
 >
     <div class="vt-member-page__top">
         <a class="vt-back-link" href="<?= Html::encode($indexUrl) ?>">← Tous les membres</a>
-        <a class="vt-back-link" href="<?= Html::encode(Url::to(['/vitrine'])) ?>">Vitrine</a>
     </div>
 
     <header class="vt-member-hero<?= $backgroundColor !== '' ? ' vt-member-hero--tinted' : '' ?>"<?= $heroStyle !== '' ? ' style="' . Html::encode($heroStyle) . '"' : '' ?>>
