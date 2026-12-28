@@ -52,9 +52,7 @@ Script de mesure avant/après (cache navigateur désactivé, modes normal et CPU
 ```powershell
 cd tests\e2e
 npm run perf
-# ou pour comparer après le découpage :
-$env:PERF_OUT = "perf/after.json" # non utilisé, passer --out
 node perf/measure.cjs --out perf/after.json
 ```
 
-La référence actuelle (avant découpage de `vitrine.js`) est dans `perf/baseline.json`. Le script collecte : poids et nombre de scripts, ScriptDuration/TaskDuration/TBT, FCP/LCP/CLS, mémoire JS, erreurs console, sur les pages publiques et les constructeurs Journal/Événements/Galerie.
+La référence actuelle (avant découpage de `vitrine.js`) est dans `perf/baseline.json` et la mesure après découpage dans `perf/after.json`. Le script collecte : poids et nombre de scripts, ScriptDuration/TaskDuration/TBT, FCP/LCP/CLS, mémoire JS, erreurs console, sur les pages publiques et les constructeurs Journal/Événements/Galerie.

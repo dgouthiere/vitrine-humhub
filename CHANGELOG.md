@@ -15,6 +15,11 @@ Toutes les évolutions notables du module Vitrine sont consignées dans ce fichi
 - Alignement des champs Présentation/commentaire partagé et curseur « Largeur de la colonne texte » ; correction du mode Texte + images (grille adaptative qui remplit la colonne média).
 - Libellés simplifiés (aide du constructeur Journal/Agenda, « Ouvrir dans le Calendrier », « Voir/Modifier », suppression des liens Aperçu/Voir sur la liste des pages, position du texte « À gauche »/« À droite »).
 
+### Découpage JS
+- Extraction du composeur de photos (≈ 67 Ko) de `vitrine.js` vers `resources/js/vitrine-composer.js`, chargé par `VitrineComposerAsset` uniquement sur les écrans qui rendent le composeur (galerie du constructeur, séries membre/admin).
+- `vitrine.js` expose `VitrineRuntime` et un mécanisme d’initialiseurs externes rejoué après Pjax/bfcache.
+- Mesure Playwright avant/après (`tests/e2e/perf`) : JS public décodé 170 Ko → 106 Ko (−38 %), transféré 27 Ko → 17 Ko ; ScriptDuration/TBT stables ou améliorés ; constructeurs admin sans composeur : −64 Ko décodés.
+
 ### Filtres
 - Filtre GaleriePlus « Vitrine » : icône `fa-camera` (comme l’entrée de menu Vitrine), distincte des filtres « Couleur » et « Planche ».
 

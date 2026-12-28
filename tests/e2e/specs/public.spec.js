@@ -25,30 +25,43 @@ for (const item of pages) {
       await expect(page.locator('h1').first()).toContainText(item.heading);
     }
     await expect(page.locator('body')).toBeVisible();
+    expect(await page.evaluate(() => [...document.scripts].some((script) => /vitrine-composer\.js/.test(script.src)))).toBe(false);
     expect(await visibleBrokenImages(page)).toBe(0);
     expect(await hasHorizontalOverflow(page)).toBe(false);
     expect(errors).toEqual([]);
   });
 }
 
-test('accueil : blocs galerie et Agenda et lightbox', async ({ page }) => {
+test('accueil : bloc galerie et lightbox', async ({ page }) => {
   const errors = collectErrors(page);
   const response = await page.goto('/vitrine');
   expect(response.status()).toBe(200);
   await page.waitForLoadState('networkidle');
 
   const photos = page.locator('[data-vt-lightbox]');
-  const events = page.locator('.vt-events .vt-event');
   await expect(photos.first()).toBeVisible();
-  await expect(events.first()).toBeVisible();
   expect(await photos.count()).toBeGreaterThan(0);
-  expect(await events.count()).toBeGreaterThan(0);
 
   await photos.first().click();
   const lightbox = page.locator('dialog.vt-dialog');
   await expect(lightbox).toBeVisible();
   await lightbox.locator('.vt-dialog__close').click();
   await expect(lightbox).not.toBeVisible();
+
+  expect(await visibleBrokenImages(page)).toBe(0);
+  expect(await hasHorizontalOverflow(page)).toBe(false);
+  expect(errors).toEqual([]);
+});
+
+test('agenda : bloc événements', async ({ page }) => {
+  const errors = collectErrors(page);
+  const response = await page.goto('/vitrine/page?slug=agenda');
+  expect(response.status()).toBe(200);
+  await page.waitForLoadState('networkidle');
+
+  const events = page.locator('.vt-events .vt-event');
+  await expect(events.first()).toBeVisible();
+  expect(await events.count()).toBeGreaterThan(0);
 
   expect(await visibleBrokenImages(page)).toBe(0);
   expect(await hasHorizontalOverflow(page)).toBe(false);

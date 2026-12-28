@@ -11,6 +11,7 @@ test('constructeur Journal : panneau, alignement, confirmation et modal source',
 
   const rows = page.locator('[data-vt-post-row]');
   await expect(rows.first()).toBeVisible();
+  expect(await page.evaluate(() => [...document.scripts].some((script) => /vitrine-composer\.js/.test(script.src)))).toBe(false);
   const rowCount = await rows.count();
   expect(rowCount).toBeGreaterThan(0);
 
@@ -53,12 +54,16 @@ test('constructeur Événements : panneau et alignement Présentation', async ({
   expect(errors).toEqual([]);
 });
 
-test('constructeur Galerie : alignement Présentation', async ({ page }) => {
+test('constructeur Galerie : alignement Présentation et composeur initialisé', async ({ page }) => {
   const errors = collectErrors(page);
   await page.goto('/vitrine/admin/container?id=2');
 
   await expect(page.locator('.vt-presentation-row select').first()).toBeVisible();
   await expectPresentationAligned(page);
+
+  const composer = page.locator('[data-vt-photo-composer]');
+  await expect(composer).toHaveCount(1);
+  await expect(composer).toHaveAttribute('data-vt-composer-initialized', '1');
 
   expect(errors).toEqual([]);
 });

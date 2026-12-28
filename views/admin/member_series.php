@@ -2,6 +2,7 @@
 
 use humhub\helpers\Html;
 use humhub\modules\vitrine\assets\VitrineAsset;
+use humhub\modules\vitrine\assets\VitrineComposerAsset;
 use humhub\modules\vitrine\components\GalleryPresentation;
 use humhub\modules\vitrine\components\MemberService;
 use humhub\modules\vitrine\widgets\PhotoComposer;
@@ -16,6 +17,7 @@ use yii\helpers\Url;
 /* @var $errors string[] */
 
 VitrineAsset::register($this);
+VitrineComposerAsset::register($this);
 $csrf = Html::hiddenInput(Yii::$app->request->csrfParam, Yii::$app->request->csrfToken);
 $actionUrl = $isNew
     ? Url::to(['/vitrine/admin/member-series', 'id' => $profile->id])

@@ -1,6 +1,7 @@
 <?php
 
 use humhub\helpers\Html;
+use humhub\modules\vitrine\assets\VitrineComposerAsset;
 use humhub\modules\vitrine\components\GalleryPresentation;
 use humhub\modules\vitrine\widgets\PhotoComposer;
 use yii\helpers\Url;
@@ -11,6 +12,8 @@ use yii\helpers\Url;
 /* @var $content array<string, mixed> */
 /* @var $images array<int, array<string, mixed>> */
 /* @var $selectedIds int[] */
+
+VitrineComposerAsset::register($this);
 
 $width = in_array($settings['width'] ?? 'wide', ['normal', 'wide'], true) ? ($settings['width'] ?? 'wide') : 'wide';
 $display = GalleryPresentation::normalize($settings['display'] ?? $settings['display_mode'] ?? 'masonry');
