@@ -18,6 +18,7 @@ Toutes les évolutions notables du module Vitrine sont consignées dans ce fichi
 ### Qualité — Lot 2 (tests automatisés)
 - Ajout d’un harnais PHPUnit exécutable dans l’environnement HumHub (`tests/`).
 - Lot T1 : tests unitaires sans base pour `GalleryPresentation` (15 modes, alias, normalisation, options) et `PostPresentation` (présentation, largeur à la une, catégories).
+- Lot T2 : harnais d’intégration isolé sur base de test `humhub_test` (transactions annulées, refus de `humhub_dev`) et tests `PostTagService`, `BlogService`, `MediaUsageService`, `PageChangeService`.
 
 ### Qualité — Lot 1
 - Correction des chaînes françaises mal encodées dans `resources/js/vitrine.js` (accents, ponctuation, messages de statut).
