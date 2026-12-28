@@ -18,13 +18,6 @@ use yii\db\ActiveQuery;
  * @property int $veil_enabled
  * @property string $default_series_display
  * @property int $vellum_duration_ms
- * @property string|null $website
- * @property string|null $contact_email
- * @property string|null $facebook
- * @property string|null $linkedin
- * @property string|null $instagram
- * @property string|null $behance
- * @property string|null $flickr
  * @property int|null $portrait_file_id
  * @property int $status
  * @property string|null $rejection_reason
@@ -40,6 +33,7 @@ use yii\db\ActiveQuery;
  * @property-read User $user
  * @property-read File|null $portraitFile
  * @property-read MemberSeries[] $series
+ * @property-read MemberLink[] $links
  * @property-read MemberPresentation[] $presentations
  */
 class MemberProfile extends ActiveRecord
@@ -65,12 +59,10 @@ class MemberProfile extends ActiveRecord
             [['first_name', 'last_name'], 'string', 'max' => 120],
             [['bio'], 'trim'],
             [['bio'], 'string', 'max' => 4000],
-            [['website', 'contact_email', 'facebook', 'linkedin', 'instagram', 'behance', 'flickr'], 'trim'],
-            [['website', 'contact_email', 'facebook', 'linkedin', 'instagram', 'behance', 'flickr'], 'string', 'max' => 255],
             [['vellum_duration_ms'], 'integer', 'min' => 300, 'max' => 3000],
             [['background_color'], 'trim'],
             [['background_color'], 'match', 'pattern' => '/^#[0-9a-f]{6}$/', 'message' => 'La couleur de fond doit être au format #RRGGBB.'],
-            [['slug', 'background_color', 'veil_enabled', 'website', 'contact_email', 'facebook', 'linkedin', 'instagram', 'behance', 'flickr', 'vellum_duration_ms'], 'safe'],
+            [['slug', 'background_color', 'veil_enabled', 'vellum_duration_ms'], 'safe'],
             [['veil_enabled'], 'boolean'],
             [['rejection_reason'], 'string', 'max' => 500],
             [['status'], 'in', 'range' => array_keys(self::statusOptions())],
@@ -104,13 +96,6 @@ class MemberProfile extends ActiveRecord
             'first_name' => 'Prénom',
             'last_name' => 'Nom',
             'bio' => 'Présentation',
-            'website' => 'Site web personnel',
-            'contact_email' => 'Email (facultatif)',
-            'facebook' => 'Facebook',
-            'linkedin' => 'LinkedIn',
-            'instagram' => 'Instagram',
-            'behance' => 'Behance',
-            'flickr' => 'Flickr',
             'background_color' => 'Couleur de fond',
             'veil_enabled' => 'Voile de révélation',
             'vellum_duration_ms' => 'Durée de lever du papier calque',
@@ -130,6 +115,12 @@ class MemberProfile extends ActiveRecord
     public function getSeries(): ActiveQuery
     {
         return $this->hasMany(MemberSeries::class, ['profile_id' => 'id'])
+            ->orderBy(['sort_order' => SORT_ASC, 'id' => SORT_ASC]);
+    }
+
+    public function getLinks(): ActiveQuery
+    {
+        return $this->hasMany(MemberLink::class, ['profile_id' => 'id'])
             ->orderBy(['sort_order' => SORT_ASC, 'id' => SORT_ASC]);
     }
 

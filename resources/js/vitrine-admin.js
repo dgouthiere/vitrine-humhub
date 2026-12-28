@@ -1337,7 +1337,54 @@
         });
     }
 
+    function initExtraLinkFields() {
+        if (window.vtExtraLinkFieldsBound === true) {
+            return;
+        }
+        window.vtExtraLinkFieldsBound = true;
+
+        document.addEventListener('click', function (event) {
+            var addButton = event.target && typeof event.target.closest === 'function'
+                ? event.target.closest('[data-vt-add-extra-link]')
+                : null;
+            if (addButton) {
+                event.preventDefault();
+                var widget = addButton.closest('[data-vt-extra-links]');
+                var rows = widget ? widget.querySelector('[data-vt-extra-link-rows]') : null;
+                var template = widget ? widget.querySelector('[data-vt-extra-link-template]') : null;
+                if (!rows || !template) {
+                    return;
+                }
+                var index = 'new-' + Date.now() + '-' + Math.floor(Math.random() * 10000);
+                var html = (template.innerHTML || '').replace(/__INDEX__/g, index);
+                var temp = document.createElement('div');
+                temp.innerHTML = html.trim();
+                var newRow = temp.firstElementChild;
+                if (newRow) {
+                    rows.appendChild(newRow);
+                    var firstInput = newRow.querySelector('input');
+                    if (firstInput) {
+                        firstInput.focus();
+                    }
+                }
+                return;
+            }
+
+            var removeButton = event.target && typeof event.target.closest === 'function'
+                ? event.target.closest('[data-vt-remove-extra-link]')
+                : null;
+            if (removeButton) {
+                event.preventDefault();
+                var row = removeButton.closest('[data-vt-extra-link-row]');
+                if (row && row.parentNode) {
+                    row.parentNode.removeChild(row);
+                }
+            }
+        });
+    }
+
     function initAdmin() {
+        initExtraLinkFields();
         installEventBuilderDelegation();
         installPostTagDelegation();
         installPostJournalControls();

@@ -21,6 +21,13 @@ Toutes les évolutions notables du module Vitrine sont consignées dans ce fichi
 - `vitrine.js` (≈ 52 Ko) devient le noyau public/partagé et expose `VitrineRuntime` + un mécanisme d’initialiseurs externes rejoué après Pjax/bfcache.
 - Mesure Playwright avant/après (`tests/e2e/perf`) : JS public décodé 170 Ko → 52 Ko (−69 %), transféré 27 Ko → 9 Ko ; TBT article (CPU ×4) 177 ms → 0 ms ; ScriptDuration stables ou en baisse. Constructeurs admin sans composeur : −63 Ko décodés.
 
+### Réseaux des membres alignés sur HumHub
+- Les réseaux standards (site web, Facebook, LinkedIn, Instagram, Xing, YouTube, Vimeo, TikTok, Twitter, Mastodon) sont lus depuis le profil HumHub de l’utilisateur ; Vitrine ne les duplique plus et affiche un lien vers le profil HumHub pour les modifier.
+- Nouvelle table `vitrine_member_link` pour les liens supplémentaires (Flickr, Behance, portfolio…) avec validation d’URL, dédoublonnage et ajout/suppression dynamique dans les formulaires membre/admin.
+- L’e-mail de contact n’est plus stocké dans Vitrine : le formulaire de contact résout en privé `user.email` (jamais exposé dans le HTML public).
+- Migration `m261228_040000_vitrine_member_hub_links` : reprise des anciennes valeurs vers le profil HumHub si vide, conversion Behance/Flickr en liens supplémentaires, suppression des colonnes dupliquées ; les anciens snapshots publiés restent lisibles via un fallback.
+- Snapshots membres : les liens (réseaux HumHub + extras) sont figés à la validation ; `PageChangeService` détecte les modifications.
+
 ### Filtres
 - Filtre GaleriePlus « Vitrine » : icône `fa-camera` (comme l’entrée de menu Vitrine), distincte des filtres « Couleur » et « Planche ».
 

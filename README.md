@@ -6,7 +6,7 @@ Module HumHub 1.19 de site vitrine public alimenté par les contenus et les phot
 
 - Pages éditoriales composables (texte, galeries, événements, membres, Journal) avec brouillon, aperçu et publication par snapshots.
 - Journal : les articles sont des posts du fil HumHub tagués **Article Vitrine** par un administrateur (case à cocher dans l’édition du post, appliquée immédiatement). Le texte et les photos se gèrent dans le fil ; la mise en page (présentation, couverture, catégorie, slug, options) se règle dans le constructeur.
-- Espace membre : profils, apparence, séries photographiques, soumission et validation administrateur.
+- Espace membre : profils, apparence, séries photographiques, soumission et validation administrateur. Les réseaux standards viennent du profil HumHub ; Vitrine ne stocke que les liens supplémentaires (`vitrine_member_link`) et lit l’e-mail de contact en privé depuis `user.email`.
 - Page publique membres : cartes, séries, dialogues de lecture, contact membre.
 - Événements : événements du calendrier HumHub tagués **Vitrine** par un administrateur, avec historique replié et candidats à venir dans le constructeur ; posters, fichiers et documents.
 - Suivi des modifications non publiées : comparaison entre les sources live et le dernier snapshot publié (page, conteneurs, événements, photos, séries membres) avec date du plus ancien changement.

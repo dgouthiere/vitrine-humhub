@@ -19,7 +19,7 @@ $indexUrl = Url::to(['/vitrine/members/index']);
 $portraitUrl = trim((string)($member['portrait_url'] ?? ''));
 $bio = trim((string)($member['bio'] ?? ''));
 $links = MemberService::profileLinks($member);
-$hasEmailLink = false;
+$contactEnabled = !empty($member['contact_enabled']);
 $seriesList = is_array($member['series'] ?? null) ? $member['series'] : [];
 $seriesTotal = count($seriesList);
 $photoTotal = 0;
@@ -66,35 +66,33 @@ $openSeriesKey = trim((string)Yii::$app->request->get('serie', ''));
                     <?php endforeach; ?>
                 </div>
             <?php endif; ?>
-            <?php if (!empty($links)): ?>
+            <?php if (!empty($links) || $contactEnabled): ?>
                 <div class="vt-member-links">
                     <?php foreach ($links as $link): ?>
-                        <?php if (($link['key'] ?? '') === 'email'): ?>
-                            <?php $hasEmailLink = true; ?>
-                            <button
-                                type="button"
-                                class="vt-member-link vt-member-link--email"
-                                data-vt-contact-open
-                                title="<?= Html::encode($link['label']) ?>"
-                                aria-label="<?= Html::encode($link['label']) ?>"
-                                aria-haspopup="dialog"
-                            >
-                                <span class="vt-member-link__mark" aria-hidden="true"><?= Html::encode($link['mark'] ?? '@') ?></span>
-                                <span class="vt-member-link__label"><?= Html::encode($link['label']) ?></span>
-                            </button>
-                        <?php else: ?>
-                            <a
-                                class="vt-member-link vt-member-link--<?= Html::encode($link['key']) ?>"
-                                href="<?= Html::encode($link['url']) ?>"
-                                title="<?= Html::encode($link['label']) ?>"
-                                aria-label="<?= Html::encode($link['label']) ?>"
-                                target="_blank" rel="noopener noreferrer"
-                            >
-                                <span class="vt-member-link__mark" aria-hidden="true"><?php if (!empty($link['icon'])): ?><?= $link['icon'] ?><?php else: ?><?= Html::encode($link['mark'] ?? '') ?><?php endif; ?></span>
-                                <span class="vt-member-link__label"><?= Html::encode($link['label']) ?></span>
-                            </a>
-                        <?php endif; ?>
+                        <a
+                            class="vt-member-link vt-member-link--<?= Html::encode($link['key']) ?>"
+                            href="<?= Html::encode($link['url']) ?>"
+                            title="<?= Html::encode($link['label']) ?>"
+                            aria-label="<?= Html::encode($link['label']) ?>"
+                            target="_blank" rel="noopener noreferrer"
+                        >
+                            <span class="vt-member-link__mark" aria-hidden="true"><?php if (!empty($link['icon'])): ?><?= $link['icon'] ?><?php else: ?><?= Html::encode($link['mark'] ?? '') ?><?php endif; ?></span>
+                            <span class="vt-member-link__label"><?= Html::encode($link['label']) ?></span>
+                        </a>
                     <?php endforeach; ?>
+                    <?php if ($contactEnabled): ?>
+                        <button
+                            type="button"
+                            class="vt-member-link vt-member-link--email"
+                            data-vt-contact-open
+                            title="Contacter par e-mail via le formulaire"
+                            aria-label="Contacter par e-mail"
+                            aria-haspopup="dialog"
+                        >
+                            <span class="vt-member-link__mark" aria-hidden="true">@</span>
+                            <span class="vt-member-link__label">Contact</span>
+                        </button>
+                    <?php endif; ?>
                 </div>
             <?php endif; ?>
         </div>
@@ -233,7 +231,7 @@ $openSeriesKey = trim((string)Yii::$app->request->get('serie', ''));
         ]) ?>
     <?php endforeach; ?>
 
-    <?php if ($hasEmailLink): ?>
+    <?php if ($contactEnabled): ?>
         <?= $this->render('_contact_modal', [
             'memberName' => $name,
             'memberSlug' => $slug,

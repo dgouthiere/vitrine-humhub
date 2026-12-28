@@ -8,7 +8,9 @@ use humhub\modules\gallery_plus\components\ImageVariant;
 use humhub\modules\gallery_plus\models\Gallery;
 use humhub\modules\gallery_plus\models\GalleryContributor;
 use humhub\modules\gallery_plus\models\GalleryImage;
+use humhub\modules\user\models\User;
 use humhub\modules\vitrine\models\MediaUsage;
+use humhub\modules\vitrine\models\MemberLink;
 use humhub\modules\vitrine\models\MemberPresentation;
 use humhub\modules\vitrine\models\MemberProfile;
 use humhub\modules\vitrine\models\MemberSeries;
@@ -311,40 +313,323 @@ class MemberService
      * @param array<string, mixed> $member
      * @return array<int, array<string, string>>
      */
-    public static function profileLinks(array $member): array
+    /**
+     * Standard link fields available in HumHub's user profile.
+     *
+     * @return array<string, array<string, string>>
+     */
+    public static function standardLinkDefinitions(): array
     {
-        $links = [];
-        $website = trim((string)($member['website'] ?? ''));
-        if ($website !== '' && preg_match('~^https?://~i', $website)) {
-            $links[] = [
-                'key' => 'website',
+        return [
+            'website' => [
+                'field' => 'url',
                 'label' => 'Site web',
                 'icon' => '<svg class="vt-member-link__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17"/><path d="M12 3.5c2.2 2.3 3.4 5.2 3.4 8.5s-1.2 6.2-3.4 8.5c-2.2-2.3-3.4-5.2-3.4-8.5S9.8 5.8 12 3.5z"/></svg>',
-                'url' => $website,
-            ];
-        }
-
-        $email = trim((string)($member['contact_email'] ?? ''));
-        if ($email !== '' && filter_var($email, FILTER_VALIDATE_EMAIL) !== false) {
-            $links[] = ['key' => 'email', 'label' => 'Email', 'mark' => '@', 'url' => 'mailto:' . $email];
-        }
-
-        $socialDefinitions = [
-            'facebook' => ['label' => 'Facebook', 'mark' => 'f'],
-            'linkedin' => ['label' => 'LinkedIn', 'mark' => 'in'],
-            'instagram' => ['label' => 'Instagram', 'mark' => 'IG'],
-            'behance' => ['label' => 'Behance', 'mark' => 'Be'],
-            'flickr' => ['label' => 'Flickr', 'mark' => 'fl'],
+            ],
+            'facebook' => ['field' => 'url_facebook', 'label' => 'Facebook', 'mark' => 'f'],
+            'linkedin' => ['field' => 'url_linkedin', 'label' => 'LinkedIn', 'mark' => 'in'],
+            'instagram' => ['field' => 'url_instagram', 'label' => 'Instagram', 'mark' => 'IG'],
+            'xing' => ['field' => 'url_xing', 'label' => 'Xing', 'mark' => 'X'],
+            'youtube' => ['field' => 'url_youtube', 'label' => 'YouTube', 'mark' => 'YT'],
+            'vimeo' => ['field' => 'url_vimeo', 'label' => 'Vimeo', 'mark' => 'V'],
+            'tiktok' => ['field' => 'url_tiktok', 'label' => 'TikTok', 'mark' => 'TT'],
+            'twitter' => ['field' => 'url_twitter', 'label' => 'Twitter', 'mark' => 'X'],
+            'mastodon' => ['field' => 'url_mastodon', 'label' => 'Mastodon', 'mark' => 'M'],
         ];
+    }
 
-        foreach ($socialDefinitions as $key => $definition) {
-            $url = trim((string)($member[$key] ?? ''));
-            if ($url !== '' && preg_match('~^https?://~i', $url)) {
-                $links[] = ['key' => $key, 'label' => $definition['label'], 'mark' => $definition['mark'], 'url' => $url];
+    /**
+     * Standard links read from the linked HumHub user profile.
+     *
+     * @return array<int, array<string, string>>
+     */
+    public static function standardLinksForUser(?User $user): array
+    {
+        $profile = $user !== null ? $user->profile : null;
+        if ($profile === null) {
+            return [];
+        }
+
+        $links = [];
+        foreach (self::standardLinkDefinitions() as $key => $definition) {
+            $field = (string)$definition['field'];
+            $raw = trim((string)($profile->$field ?? ''));
+            if ($raw === '') {
+                continue;
             }
+            $url = self::normalizeStandardLinkUrl($key, $raw);
+            if ($url === null) {
+                continue;
+            }
+            $link = [
+                'key' => $key,
+                'label' => (string)$definition['label'],
+                'url' => $url,
+            ];
+            if (isset($definition['mark'])) {
+                $link['mark'] = (string)$definition['mark'];
+            } elseif (isset($definition['icon'])) {
+                $link['icon'] = (string)$definition['icon'];
+            }
+            $links[] = $link;
         }
 
         return $links;
+    }
+
+    /**
+     * @return array<int, array<string, string>>
+     */
+    public static function extraLinksForProfile(MemberProfile $profile): array
+    {
+        $profileId = (int)$profile->id;
+        if ($profileId <= 0) {
+            return [];
+        }
+
+        $rows = MemberLink::find()
+            ->where(['profile_id' => $profileId])
+            ->orderBy(['sort_order' => SORT_ASC, 'id' => SORT_ASC])
+            ->all();
+
+        $links = [];
+        foreach ($rows as $row) {
+            $label = trim((string)$row->label);
+            $url = trim((string)$row->url);
+            if ($label === '' || $url === '' || !preg_match('~^https?://~i', $url)) {
+                continue;
+            }
+            $links[] = [
+                'key' => 'link-' . (int)$row->id,
+                'label' => $label,
+                'url' => $url,
+                'mark' => mb_strtoupper(mb_substr($label, 0, 2, 'UTF-8'), 'UTF-8'),
+            ];
+        }
+
+        return $links;
+    }
+
+    /**
+     * @return array<int, array<string, string>>
+     */
+    public static function memberLinks(MemberProfile $profile): array
+    {
+        return self::mergeLinks(array_merge(
+            self::standardLinksForUser($profile->user),
+            self::extraLinksForProfile($profile),
+        ));
+    }
+
+    /**
+     * Deduplicate links by URL while preserving display order.
+     *
+     * @param array<int, array<string, mixed>> $links
+     * @return array<int, array<string, string>>
+     */
+    public static function mergeLinks(array $links): array
+    {
+        $merged = [];
+        $seen = [];
+
+        foreach ($links as $link) {
+            if (!is_array($link)) {
+                continue;
+            }
+            $url = trim((string)($link['url'] ?? ''));
+            if ($url === '' || !preg_match('~^https?://~i', $url)) {
+                continue;
+            }
+            $key = self::linkDedupeKey($url);
+            if (isset($seen[$key])) {
+                continue;
+            }
+            $seen[$key] = true;
+            $merged[] = $link;
+        }
+
+        return $merged;
+    }
+
+    /**
+     * @param array<string, mixed> $snapshot
+     * @return array<int, array<string, string>>
+     */
+    public static function linksFromSnapshot(array $snapshot): array
+    {
+        if (isset($snapshot['links']) && is_array($snapshot['links'])) {
+            return self::mergeLinks($snapshot['links']);
+        }
+
+        return self::legacyLinksFromArray($snapshot);
+    }
+
+    /**
+     * @return array<int, array<string, string>>
+     */
+    public static function profileLinks(array $member): array
+    {
+        if (isset($member['links']) && is_array($member['links'])) {
+            return self::mergeLinks($member['links']);
+        }
+
+        return self::legacyLinksFromArray($member);
+    }
+
+    /**
+     * Compatibility with snapshots created before links were stored as a list.
+     *
+     * @param array<string, mixed> $data
+     * @return array<int, array<string, string>>
+     */
+    private static function legacyLinksFromArray(array $data): array
+    {
+        $links = [];
+        $website = trim((string)($data['website'] ?? ''));
+        if ($website !== '' && preg_match('~^https?://~i', $website)) {
+            $definition = self::standardLinkDefinitions()['website'];
+            $links[] = [
+                'key' => 'website',
+                'label' => 'Site web',
+                'url' => $website,
+                'icon' => $definition['icon'],
+            ];
+        }
+
+        foreach (['facebook' => 'Facebook', 'linkedin' => 'LinkedIn', 'instagram' => 'Instagram', 'behance' => 'Behance', 'flickr' => 'Flickr'] as $key => $label) {
+            $url = trim((string)($data[$key] ?? ''));
+            if ($url === '' || !preg_match('~^https?://~i', $url)) {
+                continue;
+            }
+            $links[] = [
+                'key' => $key,
+                'label' => $label,
+                'url' => $url,
+                'mark' => $key === 'behance' ? 'Be' : ($key === 'flickr' ? 'fl' : mb_substr($key, 0, 2)),
+            ];
+        }
+
+        return self::mergeLinks($links);
+    }
+
+    /**
+     * @param mixed $rawLinks
+     * @param string[] $reservedUrls
+     * @return array{0: array<int, array{label: string, url: string}>, 1: string[]}
+     */
+    public static function normalizeExtraLinks($rawLinks, array $reservedUrls = []): array
+    {
+        $links = [];
+        $errors = [];
+        $seen = [];
+
+        foreach ((array)$rawLinks as $raw) {
+            if (!is_array($raw)) {
+                continue;
+            }
+            $label = trim((string)($raw['label'] ?? ''));
+            $urlRaw = trim((string)($raw['url'] ?? ''));
+            if ($label === '' && $urlRaw === '') {
+                continue;
+            }
+            if ($label === '') {
+                $errors[] = 'Indiquez un intitulé pour chaque lien supplémentaire.';
+                continue;
+            }
+            if (mb_strlen($label, 'UTF-8') > MemberLink::MAX_LABEL_LENGTH) {
+                $errors[] = 'L’intitulé du lien « ' . mb_substr($label, 0, 40, 'UTF-8') . '… » est trop long.';
+                continue;
+            }
+            $url = self::normalizeExtraLinkUrl($urlRaw);
+            if ($url === null || mb_strlen($url, 'UTF-8') > MemberLink::MAX_URL_LENGTH) {
+                $errors[] = 'L’adresse du lien « ' . $label . ' » est invalide (http ou https attendu).';
+                continue;
+            }
+            $key = self::linkDedupeKey($url);
+            if (isset($seen[$key])) {
+                $errors[] = 'Le lien « ' . $label . ' » est déjà présent.';
+                continue;
+            }
+            $seen[$key] = $label;
+            $links[] = ['label' => $label, 'url' => $url];
+        }
+
+        $reserved = [];
+        foreach ($reservedUrls as $reservedUrl) {
+            $reservedUrl = trim((string)$reservedUrl);
+            if ($reservedUrl !== '') {
+                $reserved[self::linkDedupeKey($reservedUrl)] = true;
+            }
+        }
+        $filteredLinks = [];
+        foreach ($links as $link) {
+            if (isset($reserved[self::linkDedupeKey($link['url'])])) {
+                $errors[] = 'Le lien « ' . $link['label'] . ' » est déjà renseigné dans votre profil HumHub.';
+                continue;
+            }
+            $filteredLinks[] = $link;
+        }
+
+        return [$filteredLinks, array_values(array_unique($errors))];
+    }
+
+    private static function normalizeExtraLinkUrl(string $raw): ?string
+    {
+        $value = trim($raw);
+        if ($value === '') {
+            return null;
+        }
+        if (!preg_match('~^https?://~i', $value)) {
+            $value = 'https://' . ltrim($value, '/');
+        }
+        if (filter_var($value, FILTER_VALIDATE_URL) === false) {
+            return null;
+        }
+        $scheme = strtolower((string)parse_url($value, PHP_URL_SCHEME));
+
+        return in_array($scheme, ['http', 'https'], true) ? $value : null;
+    }
+
+    private static function normalizeStandardLinkUrl(string $key, string $raw): ?string
+    {
+        $value = trim($raw);
+        if ($value === '') {
+            return null;
+        }
+        if (preg_match('~^https?://~i', $value)) {
+            return filter_var($value, FILTER_VALIDATE_URL) !== false ? $value : null;
+        }
+
+        if ($key === 'website' || strpos($value, '.') !== false) {
+            $url = 'https://' . ltrim($value, '/');
+            return filter_var($url, FILTER_VALIDATE_URL) !== false ? $url : null;
+        }
+
+        $handle = ltrim($value, '@');
+        if (!preg_match('/^[A-Za-z0-9._-]+$/', $handle)) {
+            return null;
+        }
+
+        $bases = [
+            'facebook' => 'https://www.facebook.com/',
+            'linkedin' => 'https://www.linkedin.com/in/',
+            'instagram' => 'https://www.instagram.com/',
+            'xing' => 'https://www.xing.com/profile/',
+            'youtube' => 'https://www.youtube.com/@',
+            'vimeo' => 'https://vimeo.com/',
+            'tiktok' => 'https://www.tiktok.com/@',
+            'twitter' => 'https://twitter.com/',
+        ];
+
+        return isset($bases[$key]) ? $bases[$key] . rawurlencode($handle) : null;
+    }
+
+    private static function linkDedupeKey(string $url): string
+    {
+        $key = strtolower(trim($url));
+        $key = preg_replace('~^https?://(www\.)?~i', '', $key) ?? $key;
+
+        return rtrim($key, '/');
     }
 
     public static function ensureProfileSlug(MemberProfile $profile): string
@@ -406,41 +691,6 @@ class MemberService
         $value = preg_replace('/[^a-z0-9]+/', '-', $value);
 
         return trim((string)$value, '-');
-    }
-
-    private static function normalizeProfileLink(string $field, string $raw): ?string
-    {
-        $value = trim($raw);
-
-        if ($value === '') {
-            return null;
-        }
-
-        if (preg_match('/^https?:\/\//i', $value)) {
-            return filter_var($value, FILTER_VALIDATE_URL) !== false ? $value : null;
-        }
-
-        if ($field === 'website') {
-            $url = 'https://' . ltrim($value, '/');
-
-            return filter_var($url, FILTER_VALIDATE_URL) !== false ? $url : null;
-        }
-
-        $handle = ltrim($value, '@');
-
-        if (!preg_match('/^[A-Za-z0-9._-]+$/', $handle)) {
-            return null;
-        }
-
-        $bases = [
-            'facebook' => 'https://www.facebook.com/',
-            'linkedin' => 'https://www.linkedin.com/in/',
-            'instagram' => 'https://www.instagram.com/',
-            'behance' => 'https://www.behance.net/',
-            'flickr' => 'https://www.flickr.com/photos/',
-        ];
-
-        return isset($bases[$field]) ? $bases[$field] . rawurlencode($handle) : null;
     }
 
     /**
@@ -588,13 +838,7 @@ class MemberService
             'first_name' => trim((string)$profile->first_name),
             'last_name' => trim((string)$profile->last_name),
             'bio' => trim((string)$profile->bio),
-            'website' => (string)$profile->website,
-            'contact_email' => (string)$profile->contact_email,
-            'facebook' => (string)$profile->facebook,
-            'linkedin' => (string)$profile->linkedin,
-            'instagram' => (string)$profile->instagram,
-            'behance' => (string)$profile->behance,
-            'flickr' => (string)$profile->flickr,
+            'links' => self::memberLinks($profile),
             'background_color' => self::normalizeColor($profile->background_color),
             'veil_enabled' => (bool)$profile->veil_enabled,
             'vellum_duration_ms' => self::normalizeVellumDuration($profile->vellum_duration_ms),
@@ -776,6 +1020,13 @@ class MemberService
      *
      * @return array{slug: string, name: string, email: string}|null
      */
+    public static function contactEmailForProfile(MemberProfile $profile): ?string
+    {
+        $email = trim((string)($profile->user->email ?? ''));
+
+        return $email !== '' && filter_var($email, FILTER_VALIDATE_EMAIL) !== false ? $email : null;
+    }
+
     public static function publishedContactRecipient(string $slug): ?array
     {
         $slug = strtolower(trim($slug));
@@ -790,8 +1041,8 @@ class MemberService
             }
 
             $snapshot = $item['presentation']->getDecodedSnapshot();
-            $email = trim((string)($snapshot['contact_email'] ?? ''));
-            if ($email === '' || filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
+            $email = self::contactEmailForProfile($profile);
+            if ($email === null) {
                 return null;
             }
 
@@ -1008,6 +1259,7 @@ class MemberService
 
         $portraitFileId = (int)($snapshot['portrait_file_id'] ?? $presentation->portrait_file_id ?? 0);
         $backgroundColor = self::normalizeColor($snapshot['background_color'] ?? null);
+        $profile = $presentation->profile;
 
         return [
             'profile_id' => (int)$presentation->profile_id,
@@ -1016,13 +1268,8 @@ class MemberService
             'last_name' => $lastName,
             'display_name' => trim($firstName . ' ' . $lastName),
             'bio' => trim((string)($snapshot['bio'] ?? '')),
-            'website' => (string)($snapshot['website'] ?? ''),
-            'contact_email' => (string)($snapshot['contact_email'] ?? ''),
-            'facebook' => (string)($snapshot['facebook'] ?? ''),
-            'linkedin' => (string)($snapshot['linkedin'] ?? ''),
-            'instagram' => (string)($snapshot['instagram'] ?? ''),
-            'behance' => (string)($snapshot['behance'] ?? ''),
-            'flickr' => (string)($snapshot['flickr'] ?? ''),
+            'links' => self::linksFromSnapshot($snapshot),
+            'contact_enabled' => $profile !== null && self::contactEmailForProfile($profile) !== null,
             'portrait_url' => GalleryPhotoService::portraitUrl($portraitFileId ?: null, 240),
             'background_color' => $backgroundColor,
             'text_color' => self::contrastTextColor($backgroundColor),
@@ -1086,13 +1333,8 @@ class MemberService
             'last_name' => $lastName,
             'display_name' => trim($firstName . ' ' . $lastName),
             'bio' => trim((string)$profile->bio),
-            'website' => (string)$profile->website,
-            'contact_email' => (string)$profile->contact_email,
-            'facebook' => (string)$profile->facebook,
-            'linkedin' => (string)$profile->linkedin,
-            'instagram' => (string)$profile->instagram,
-            'behance' => (string)$profile->behance,
-            'flickr' => (string)$profile->flickr,
+            'links' => self::memberLinks($profile),
+            'contact_enabled' => self::contactEmailForProfile($profile) !== null,
             'portrait_url' => GalleryPhotoService::portraitUrl($portraitFileId ?: null, 240),
             'background_color' => $backgroundColor,
             'text_color' => self::contrastTextColor($backgroundColor),
@@ -1214,10 +1456,10 @@ class MemberService
     }
 
     /**
-     * Update the profile fields and optional portrait. Shared by the member
-     * area and the admin prefill screen.
+     * Update the profile fields, extra links and optional portrait. Shared by
+     * the member area and the admin prefill screen.
      *
-     * @param array{first_name?: string, last_name?: string, bio?: string, portrait?: UploadedFile|null, remove_portrait?: bool} $data
+     * @param array{first_name?: string, last_name?: string, bio?: string, extra_links?: array<int, array{label?: string, url?: string}>, portrait?: UploadedFile|null, remove_portrait?: bool} $data
      * @return string[] Errors
      */
     public static function updateProfile(MemberProfile $profile, array $data): array
@@ -1226,13 +1468,6 @@ class MemberService
             trim((string)$profile->first_name),
             trim((string)$profile->last_name),
             trim((string)$profile->bio),
-            (string)$profile->website,
-            (string)$profile->contact_email,
-            (string)$profile->facebook,
-            (string)$profile->linkedin,
-            (string)$profile->instagram,
-            (string)$profile->behance,
-            (string)$profile->flickr,
             (int)$profile->portrait_file_id,
         ];
 
@@ -1241,28 +1476,20 @@ class MemberService
         $profile->bio = trim((string)($data['bio'] ?? ''));
         self::ensureProfileSlug($profile);
 
-        $linkErrors = [];
-        foreach (['website', 'facebook', 'linkedin', 'instagram', 'behance', 'flickr'] as $field) {
-            $raw = trim((string)($data[$field] ?? ''));
-            $normalized = self::normalizeProfileLink($field, $raw);
-
-            if ($raw !== '' && $normalized === null) {
-                $linkErrors[] = 'Le lien ' . $field . ' est invalide.';
-                continue;
+        $extraLinksProvided = array_key_exists('extra_links', $data);
+        $normalizedExtraLinks = [];
+        if ($extraLinksProvided) {
+            $reservedUrls = array_map(
+                static fn (array $link): string => (string)($link['url'] ?? ''),
+                self::standardLinksForUser($profile->user),
+            );
+            [$normalizedExtraLinks, $linkErrors] = self::normalizeExtraLinks(
+                (array)$data['extra_links'],
+                $reservedUrls,
+            );
+            if (!empty($linkErrors)) {
+                return $linkErrors;
             }
-
-            $profile->$field = $normalized;
-        }
-
-        $email = trim((string)($data['contact_email'] ?? ''));
-        if ($email !== '' && filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
-            $linkErrors[] = 'L’adresse email est invalide.';
-        } else {
-            $profile->contact_email = $email !== '' ? $email : null;
-        }
-
-        if (!empty($linkErrors)) {
-            return $linkErrors;
         }
 
         $upload = $data['portrait'] ?? null;
@@ -1298,27 +1525,82 @@ class MemberService
             trim((string)$profile->first_name),
             trim((string)$profile->last_name),
             trim((string)$profile->bio),
-            (string)$profile->website,
-            (string)$profile->contact_email,
-            (string)$profile->facebook,
-            (string)$profile->linkedin,
-            (string)$profile->instagram,
-            (string)$profile->behance,
-            (string)$profile->flickr,
             (int)$profile->portrait_file_id,
         ];
 
-        if ($oldValues !== $newValues) {
+        $linksChanged = $extraLinksProvided
+            && self::extraLinksSignature($profile) !== self::linksSignature($normalizedExtraLinks);
+
+        if ($oldValues !== $newValues || $linksChanged) {
             $profile->markDraftAfterEdit();
         }
 
         $profile->save(false);
+
+        if ($extraLinksProvided) {
+            self::replaceExtraLinks($profile, $normalizedExtraLinks);
+        }
 
         if ($oldPortraitId > 0 && $oldPortraitId !== (int)$profile->portrait_file_id) {
             self::cleanupPortraitFile($oldPortraitId);
         }
 
         return $uploadError !== null ? [$uploadError] : [];
+    }
+
+    /**
+     * @param array<int, array{label: string, url: string}> $links
+     */
+    private static function replaceExtraLinks(MemberProfile $profile, array $links): void
+    {
+        $transaction = Yii::$app->db->beginTransaction();
+
+        try {
+            MemberLink::deleteAll(['profile_id' => (int)$profile->id]);
+            foreach ($links as $index => $link) {
+                $model = new MemberLink([
+                    'profile_id' => (int)$profile->id,
+                    'label' => $link['label'],
+                    'url' => $link['url'],
+                    'sort_order' => ($index + 1) * 10,
+                ]);
+                $model->save(false);
+            }
+            $transaction->commit();
+        } catch (\Throwable $e) {
+            if ($transaction->isActive) {
+                $transaction->rollBack();
+            }
+            throw $e;
+        }
+    }
+
+    private static function extraLinksSignature(MemberProfile $profile): string
+    {
+        $rows = MemberLink::find()
+            ->select(['label', 'url'])
+            ->where(['profile_id' => (int)$profile->id])
+            ->orderBy(['sort_order' => SORT_ASC, 'id' => SORT_ASC])
+            ->asArray()
+            ->all();
+
+        return self::linksSignature($rows);
+    }
+
+    /**
+     * @param array<int, array<string, mixed>> $links
+     */
+    private static function linksSignature(array $links): string
+    {
+        $normalized = [];
+        foreach ($links as $link) {
+            $normalized[] = [
+                'label' => trim((string)($link['label'] ?? '')),
+                'url' => trim((string)($link['url'] ?? '')),
+            ];
+        }
+
+        return Json::encode($normalized, JSON_UNESCAPED_UNICODE);
     }
 
     /**
