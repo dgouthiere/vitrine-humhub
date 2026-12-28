@@ -35,4 +35,4 @@ Lots couverts :
 
 - **T1** (unitaire) : catalogue et normalisations des présentations.
 - **T2** (intégration) : `PostTagService` (éligibilité, tag/retrait/re-tag, slug unique, présentation par défaut), `BlogService` (résolution live, titre, lecture, illustration), `MediaUsageService` (réservation sans expiration, publication, fenêtre de correction 24 h, historique consommé, retrait de tag), `PageChangeService` (modifications page/conteneurs, date du plus ancien changement, absence de faux positif).
-- **T3** : permissions admin et visibilité publique des articles.
+- **T3** : permissions (`VitrineAccess`, compte admin/membre/invité), case et badge Article Vitrine réservés aux admins, brouillon non éligible, protection `ManageSettings` du contrôleur admin et visibilité publique conditionnée à l’éligibilité.
