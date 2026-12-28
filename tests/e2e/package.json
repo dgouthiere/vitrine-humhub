@@ -1,0 +1,15 @@
+{
+  "name": "vitrine-e2e",
+  "private": true,
+  "description": "Tests navigateur Vitrine (Playwright)",
+  "scripts": {
+    "test": "playwright test",
+    "test:public": "playwright test --project=public-desktop --project=public-mobile",
+    "test:admin": "playwright test --project=admin-desktop",
+    "test:headed": "playwright test --headed",
+    "install-browsers": "playwright install chromium"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.1"
+  }
+}

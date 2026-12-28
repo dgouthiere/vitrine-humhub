@@ -2,6 +2,8 @@
 
 Recette exécutée dans le navigateur intégré sur l’environnement de développement (`http://127.0.0.1:8081`, base `humhub_dev`), le 28/12/2026. Aucune donnée n’a été modifiée (confirmations annulées, aucun enregistrement).
 
+Les parcours ci-dessous sont désormais rejouables automatiquement en headless avec Playwright : voir `tests/e2e/README.md` (`public-desktop`, `public-mobile`, `admin-desktop` en lecture seule ; scénario d’écriture sur base isolée activé par `VITRINE_E2E_WRITES=1`).
+
 ## Pages publiques
 
 | Contrôle | Résultat |
