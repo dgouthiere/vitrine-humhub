@@ -44,3 +44,17 @@ npm test
 ```
 
 Rapports : `playwright-report/index.html` et captures/traces en cas d’échec dans `test-results/` (ignorés par Git).
+
+## Mesure des performances JS
+
+Script de mesure avant/après (cache navigateur désactivé, modes normal et CPU ×4, médiane sur 3 passages) :
+
+```powershell
+cd tests\e2e
+npm run perf
+# ou pour comparer après le découpage :
+$env:PERF_OUT = "perf/after.json" # non utilisé, passer --out
+node perf/measure.cjs --out perf/after.json
+```
+
+La référence actuelle (avant découpage de `vitrine.js`) est dans `perf/baseline.json`. Le script collecte : poids et nombre de scripts, ScriptDuration/TaskDuration/TBT, FCP/LCP/CLS, mémoire JS, erreurs console, sur les pages publiques et les constructeurs Journal/Événements/Galerie.
