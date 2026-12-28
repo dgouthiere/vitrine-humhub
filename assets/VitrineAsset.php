@@ -35,6 +35,7 @@ class VitrineAsset extends AssetBundle
 
     public $js = [
         'js/vitrine.js',
+        'js/vitrine-admin.js',
     ];
 
     public $jsOptions = [

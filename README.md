@@ -24,7 +24,8 @@ Module HumHub 1.19 de site vitrine public alimenté par les contenus et les phot
 - `models/` : ActiveRecord et modèles de formulaire.
 - `views/` : vues publiques et administration ; rendu photo partagé `_gallery_media.php` ; composeur `widgets/views/photo-composer.php` ; champs d’options `_presentation_option_fields.php`.
 - `widgets/PhotoComposer.php` : composeur unique photos + aperçu pour pages, séries et articles.
-- `resources/js/vitrine.js` : noyau des interactions front (présentations, dialogues, lightbox, membres, administration, Pjax).
+- `resources/js/vitrine.js` : noyau public/partagé (lightbox, présentations, dialogues, pages membres, Pjax).
+- `resources/js/vitrine-admin.js` : interactions constructeur/administration (événements, Journal, tri, catalogue, champs calendrier), chargé par `VitrineAsset` uniquement côté pages HumHub.
 - `resources/js/vitrine-composer.js` : composeur de photos, chargé uniquement par `VitrineComposerAsset` sur les écrans qui l’affichent (constructeur Galerie, séries membre/admin).
 - `resources/css/` : feuilles découpées par domaine, chargées dans l’ordre d’origine par `VitrineAsset` :
   - site public : `public-base.css`, `presentations.css`, `events.css`, `lightbox.css`, `member-blocks.css`, `member-area.css`, `member-pages.css`, `event-posters.css`, `journal.css` (seules ces feuilles sont chargées par `views/layouts/public.php`) ;

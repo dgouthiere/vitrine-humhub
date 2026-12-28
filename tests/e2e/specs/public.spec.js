@@ -25,7 +25,7 @@ for (const item of pages) {
       await expect(page.locator('h1').first()).toContainText(item.heading);
     }
     await expect(page.locator('body')).toBeVisible();
-    expect(await page.evaluate(() => [...document.scripts].some((script) => /vitrine-composer\.js/.test(script.src)))).toBe(false);
+    expect(await page.evaluate(() => [...document.scripts].some((script) => /vitrine-(?:admin|composer)\.js/.test(script.src)))).toBe(false);
     expect(await visibleBrokenImages(page)).toBe(0);
     expect(await hasHorizontalOverflow(page)).toBe(false);
     expect(errors).toEqual([]);

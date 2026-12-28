@@ -16,9 +16,10 @@ Toutes les évolutions notables du module Vitrine sont consignées dans ce fichi
 - Libellés simplifiés (aide du constructeur Journal/Agenda, « Ouvrir dans le Calendrier », « Voir/Modifier », suppression des liens Aperçu/Voir sur la liste des pages, position du texte « À gauche »/« À droite »).
 
 ### Découpage JS
-- Extraction du composeur de photos (≈ 67 Ko) de `vitrine.js` vers `resources/js/vitrine-composer.js`, chargé par `VitrineComposerAsset` uniquement sur les écrans qui rendent le composeur (galerie du constructeur, séries membre/admin).
-- `vitrine.js` expose `VitrineRuntime` et un mécanisme d’initialiseurs externes rejoué après Pjax/bfcache.
-- Mesure Playwright avant/après (`tests/e2e/perf`) : JS public décodé 170 Ko → 106 Ko (−38 %), transféré 27 Ko → 17 Ko ; ScriptDuration/TBT stables ou améliorés ; constructeurs admin sans composeur : −64 Ko décodés.
+- Extraction du composeur de photos (≈ 67 Ko) vers `resources/js/vitrine-composer.js`, chargé par `VitrineComposerAsset` uniquement sur les écrans qui rendent le composeur (galerie du constructeur, séries membre/admin).
+- Extraction des interactions constructeur/administration (≈ 55 Ko) vers `resources/js/vitrine-admin.js`, chargé par `VitrineAsset` (pages HumHub) mais jamais par le site public.
+- `vitrine.js` (≈ 52 Ko) devient le noyau public/partagé et expose `VitrineRuntime` + un mécanisme d’initialiseurs externes rejoué après Pjax/bfcache.
+- Mesure Playwright avant/après (`tests/e2e/perf`) : JS public décodé 170 Ko → 52 Ko (−69 %), transféré 27 Ko → 9 Ko ; TBT article (CPU ×4) 177 ms → 0 ms ; ScriptDuration stables ou en baisse. Constructeurs admin sans composeur : −63 Ko décodés.
 
 ### Filtres
 - Filtre GaleriePlus « Vitrine » : icône `fa-camera` (comme l’entrée de menu Vitrine), distincte des filtres « Couleur » et « Planche ».
