@@ -6,6 +6,7 @@ use humhub\modules\vitrine\models\Page;
 use yii\helpers\Url;
 
 /* @var $pages Page[] */
+/* @var $pageChanges array<int, array{items: array<int, array<string, mixed>>, oldest_at: string|null, has_changes: bool}> */
 
 VitrineAsset::register($this);
 $csrf = Html::hiddenInput(Yii::$app->request->csrfParam, Yii::$app->request->csrfToken);
@@ -20,7 +21,6 @@ $csrf = Html::hiddenInput(Yii::$app->request->csrfParam, Yii::$app->request->csr
                 <div class="d-flex flex-wrap gap-2 align-items-center">
                     <a class="btn btn-primary" href="<?= Html::encode(Url::to(['/vitrine/admin/edit'])) ?>">Nouvelle page</a>
                     <a class="btn btn-light" href="<?= Html::encode(Url::to(['/vitrine/admin/members'])) ?>">Membres</a>
-                    <a class="btn btn-light" href="<?= Html::encode(Url::to(['/vitrine/admin/articles'])) ?>">Journal</a>
                     <a class="btn btn-light" href="<?= Html::encode(Url::to(['/vitrine/admin/media-usage'])) ?>">Historique médias</a>
                     <a class="btn btn-light" href="<?= Html::encode(Url::to(['/vitrine/config'])) ?>">Réglages</a>
                     <span class="text-body-secondary small" data-vt-sort-status hidden>Enregistrement de l’ordre…</span>
@@ -59,6 +59,14 @@ $csrf = Html::hiddenInput(Yii::$app->request->csrfParam, Yii::$app->request->csr
                                 $statusClass = $status === Page::STATUS_PUBLISHED
                                     ? 'text-bg-success'
                                     : ($status === Page::STATUS_MODIFIED ? 'text-bg-warning' : 'text-bg-secondary');
+                                $changeSummary = is_array($pageChanges[(int)$page->id] ?? null)
+                                    ? $pageChanges[(int)$page->id]
+                                    : ['items' => [], 'oldest_at' => null];
+                                $oldestChangeAt = trim((string)($changeSummary['oldest_at'] ?? ''));
+                                $changeTitles = implode(' ; ', array_map(
+                                    static fn(array $item): string => (string)($item['label'] ?? ''),
+                                    (array)($changeSummary['items'] ?? [])
+                                ));
                                 ?>
                                 <tr data-vt-page-id="<?= (int)$page->id ?>">
                                     <td>
@@ -78,6 +86,11 @@ $csrf = Html::hiddenInput(Yii::$app->request->csrfParam, Yii::$app->request->csr
                                     </td>
                                     <td>
                                         <span class="badge <?= $statusClass ?>"><?= Html::encode($page->getStatusLabel()) ?></span>
+                                        <?php if ($page->isPublished() && $oldestChangeAt !== ''): ?>
+                                            <div class="small vt-unpublished-date mt-1" title="<?= Html::encode($changeTitles) ?>">
+                                                Non publié depuis le <?= Html::encode(Yii::$app->formatter->asDatetime($oldestChangeAt, 'short')) ?>
+                                            </div>
+                                        <?php endif; ?>
                                     </td>
                                     <td>
                                         <?php if ($page->published_at): ?>
@@ -88,10 +101,6 @@ $csrf = Html::hiddenInput(Yii::$app->request->csrfParam, Yii::$app->request->csr
                                     </td>
                                     <td class="text-end text-nowrap">
                                         <a class="btn btn-sm btn-light" href="<?= Html::encode(Url::to(['/vitrine/admin/edit', 'id' => $page->id])) ?>">Modifier</a>
-                                        <a class="btn btn-sm btn-light" href="<?= Html::encode($page->getPreviewUrl()) ?>" target="_blank" rel="noopener">Aperçu</a>
-                                        <?php if ($page->isPublished()): ?>
-                                            <a class="btn btn-sm btn-light" href="<?= Html::encode($page->getPublicUrl()) ?>" target="_blank" rel="noopener">Voir</a>
-                                        <?php endif; ?>
                                         <form
                                             method="post"
                                             action="<?= Html::encode(Url::to(['/vitrine/admin/delete', 'id' => $page->id])) ?>"

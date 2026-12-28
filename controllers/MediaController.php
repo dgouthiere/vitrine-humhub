@@ -7,6 +7,7 @@ use humhub\components\Controller;
 use humhub\modules\file\models\File;
 use humhub\modules\gallery_plus\components\ImageVariant;
 use humhub\modules\gallery_plus\models\GalleryImage;
+use humhub\modules\vitrine\components\BlogService;
 use humhub\modules\vitrine\components\CalendarEventService;
 use humhub\modules\vitrine\components\GalleryPhotoService;
 use humhub\modules\vitrine\components\MemberService;
@@ -70,6 +71,29 @@ class MediaController extends Controller
 
         if ($file === null || !str_starts_with(strtolower((string)$file->mime_type), 'image/')) {
             throw new HttpException(404, 'Illustration introuvable.');
+        }
+
+        return $this->serveFile($file, $w, true);
+    }
+
+    public function actionPostFile($id = null, $w = null)
+    {
+        $fileId = (int)$id;
+
+        if ($fileId <= 0) {
+            throw new NotFoundHttpException('Image introuvable.');
+        }
+
+        $allowed = BlogService::isPostFilePubliclyAllowed($fileId) || VitrineAccess::canManage();
+
+        if (!$allowed) {
+            throw new HttpException(404, 'Image introuvable.');
+        }
+
+        $file = File::findOne($fileId);
+
+        if ($file === null || !str_starts_with(strtolower((string)$file->mime_type), 'image/')) {
+            throw new HttpException(404, 'Image introuvable.');
         }
 
         return $this->serveFile($file, $w, true);

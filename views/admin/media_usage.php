@@ -29,7 +29,6 @@ $resetUrl = Url::to(['/vitrine/admin/media-usage']);
     <div class="vt-admin-toolbar">
         <div class="d-flex flex-wrap gap-2 align-items-center">
             <a class="btn btn-sm btn-light" href="<?= Html::encode(Url::to(['/vitrine/admin/index'])) ?>">&larr; Pages de la vitrine</a>
-            <a class="btn btn-sm btn-light" href="<?= Html::encode(Url::to(['/vitrine/admin/articles'])) ?>">Journal</a>
             <a class="btn btn-sm btn-light" href="<?= Html::encode(Url::to(['/vitrine/admin/members'])) ?>">Membres</a>
         </div>
     </div>

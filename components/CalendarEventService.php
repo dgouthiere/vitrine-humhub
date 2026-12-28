@@ -10,6 +10,7 @@ use humhub\modules\content\widgets\richtext\converter\RichTextToPlainTextConvert
 use humhub\modules\file\models\File;
 use humhub\modules\gallery_plus\components\ImageVariant;
 use humhub\modules\vitrine\models\EventPoster;
+use humhub\modules\vitrine\models\EventPublication;
 use humhub\modules\vitrine\models\Page;
 use humhub\modules\vitrine\models\PageVersion;
 use Yii;
@@ -24,11 +25,22 @@ class CalendarEventService
 {
     /**
      * @param int[] $eventIds
-     * @return array<int, array{file_id: int, position: string, show_gallery: bool, show_files: bool}>
+     * @return array<int, array{file_id: int, position: string, show_gallery: bool, show_files: bool, presentation: string, text_side: string, text_width: int, presentation_options: array<string, mixed>, updated_at: string|null}>
      */
     public static function posterMap(array $eventIds = []): array
     {
-        $query = EventPoster::find()->select(['event_id', 'file_id', 'position', 'show_gallery', 'show_files']);
+        $query = EventPoster::find()->select([
+            'event_id',
+            'file_id',
+            'position',
+            'show_gallery',
+            'show_files',
+            'presentation',
+            'text_side',
+            'text_width',
+            'presentation_options',
+            'updated_at',
+        ]);
 
         if (!empty($eventIds)) {
             $query->where(['event_id' => array_values(array_unique(array_map('intval', $eventIds)))]);
@@ -43,6 +55,11 @@ class CalendarEventService
                     'position' => EventPoster::normalizePosition($row['position'] ?? ''),
                     'show_gallery' => (int)($row['show_gallery'] ?? 0) === 1,
                     'show_files' => (int)($row['show_files'] ?? 0) === 1,
+                    'presentation' => EventPoster::normalizePresentation($row['presentation'] ?? ''),
+                    'text_side' => GalleryPresentation::normalizeTextSide($row['text_side'] ?? null),
+                    'text_width' => GalleryPresentation::normalizeTextWidth($row['text_width'] ?? null),
+                    'presentation_options' => GalleryPresentation::decodePresentationOptions($row['presentation_options'] ?? null),
+                    'updated_at' => !empty($row['updated_at']) ? (string)$row['updated_at'] : null,
                 ];
             }
         }
@@ -57,20 +74,34 @@ class CalendarEventService
      * @param array<int, string> $positions event_id => left|right
      * @param array<int, int|string> $showGallery event_id => 0|1
      * @param array<int, int|string> $showFiles event_id => 0|1
+     * @param array<int, string> $presentations event_id => presentation key
+     * @param array<int, string> $textSides event_id => left|right
+     * @param array<int, int|string> $textWidths event_id => width
+     * @param array<int, array<string, mixed>> $presentationOptions event_id => options
      */
     public static function savePostersFromPost(
         array $illustrations,
         array $positions = [],
         array $showGallery = [],
-        array $showFiles = []
+        array $showFiles = [],
+        array $presentations = [],
+        array $textSides = [],
+        array $textWidths = [],
+        array $presentationOptions = []
     ): void {
-        foreach ($illustrations as $eventId => $fileId) {
-            $eventId = (int)$eventId;
+        $eventIds = array_unique(array_map('intval', array_merge(
+            array_keys($illustrations),
+            array_keys($presentations),
+            array_keys($presentationOptions),
+        )));
+
+        foreach ($eventIds as $eventId) {
             if ($eventId <= 0) {
                 continue;
             }
 
-            $fileId = (int)$fileId;
+            $rawFileId = (int)($illustrations[$eventId] ?? 0);
+            $fileId = $rawFileId;
             $file = self::findEventImageFile($eventId, $fileId);
             if ($file === null) {
                 $fileId = 0;
@@ -79,10 +110,21 @@ class CalendarEventService
             $position = EventPoster::normalizePosition($positions[$eventId] ?? EventPoster::POSITION_LEFT);
             $galleryEnabled = (int)($showGallery[$eventId] ?? 0) === 1 && $fileId > 0;
             $filesEnabled = (int)($showFiles[$eventId] ?? 0) === 1;
+            $presentation = EventPoster::normalizePresentation($presentations[$eventId] ?? EventPoster::PRESENTATION_CLASSIC);
+            $textSide = GalleryPresentation::normalizeTextSide($textSides[$eventId] ?? null);
+            $textWidth = GalleryPresentation::normalizeTextWidth($textWidths[$eventId] ?? null);
+            $options = GalleryPresentation::normalizePresentationOptions(
+                $presentationOptions[$eventId] ?? []
+            );
+
+            $hasPresentation = $presentation !== EventPoster::PRESENTATION_CLASSIC
+                || $textSide !== 'left'
+                || $textWidth !== GalleryPresentation::DEFAULT_TEXT_WIDTH
+                || $options !== GalleryPresentation::defaultPresentationOptions();
 
             $poster = EventPoster::find()->where(['event_id' => $eventId])->one();
 
-            if ($fileId <= 0 && !$filesEnabled) {
+            if ($fileId <= 0 && !$filesEnabled && !$hasPresentation) {
                 if ($poster !== null) {
                     $poster->delete();
                 }
@@ -92,6 +134,10 @@ class CalendarEventService
             $newFileId = $fileId > 0 ? $fileId : null;
             $newGallery = $galleryEnabled ? 1 : 0;
             $newFiles = $filesEnabled ? 1 : 0;
+            $newPresentation = $presentation;
+            $newTextSide = $textSide;
+            $newTextWidth = $textWidth;
+            $newOptions = GalleryPresentation::encodePresentationOptions($options);
 
             if ($poster === null) {
                 $poster = new EventPoster([
@@ -100,6 +146,10 @@ class CalendarEventService
                     'position' => $position,
                     'show_gallery' => $newGallery,
                     'show_files' => $newFiles,
+                    'presentation' => $newPresentation,
+                    'text_side' => $newTextSide,
+                    'text_width' => $newTextWidth,
+                    'presentation_options' => $newOptions,
                 ]);
                 $poster->save(false);
                 continue;
@@ -108,13 +158,21 @@ class CalendarEventService
             $changed = (int)$poster->file_id !== (int)$newFileId
                 || (string)$poster->position !== $position
                 || (int)$poster->show_gallery !== $newGallery
-                || (int)$poster->show_files !== $newFiles;
+                || (int)$poster->show_files !== $newFiles
+                || (string)$poster->presentation !== $newPresentation
+                || (string)$poster->text_side !== $newTextSide
+                || (int)$poster->text_width !== $newTextWidth
+                || (string)$poster->presentation_options !== $newOptions;
 
             if ($changed) {
                 $poster->file_id = $newFileId;
                 $poster->position = $position;
                 $poster->show_gallery = $newGallery;
                 $poster->show_files = $newFiles;
+                $poster->presentation = $newPresentation;
+                $poster->text_side = $newTextSide;
+                $poster->text_width = $newTextWidth;
+                $poster->presentation_options = $newOptions;
                 $poster->save(false);
             }
         }
@@ -125,7 +183,9 @@ class CalendarEventService
      */
     public static function upcoming(array $content, bool $includeCandidates = false): array
     {
-        $limit = max(1, min(12, (int)($content['limit'] ?? 3)));
+        $limit = $includeCandidates
+            ? 200
+            : max(1, min(12, (int)($content['limit'] ?? 3)));
         $days = max(1, min(730, (int)($content['days'] ?? 365)));
 
         $module = Yii::$app->getModule('calendar');
@@ -136,7 +196,10 @@ class CalendarEventService
 
         try {
             $service = $module->get(CalendarService::class);
-            $entries = $service->getUpcomingEntries(null, $days, $limit, []);
+            // The builder lists candidates independently from the public block
+            // limit, so tagged events are not cut off by untagged calendar items.
+            $fetchLimit = $includeCandidates ? 200 : $limit;
+            $entries = $service->getUpcomingEntries(null, $days, $fetchLimit, []);
         } catch (\Throwable $e) {
             Yii::error($e, 'vitrine');
 
@@ -218,6 +281,10 @@ class CalendarEventService
                 'position' => EventPoster::POSITION_LEFT,
                 'show_gallery' => false,
                 'show_files' => false,
+                'presentation' => EventPoster::PRESENTATION_CLASSIC,
+                'text_side' => GalleryPresentation::DEFAULT_TEXT_SIDE,
+                'text_width' => GalleryPresentation::DEFAULT_TEXT_WIDTH,
+                'presentation_options' => GalleryPresentation::defaultPresentationOptions(),
             ];
 
             $imageFiles = [];
@@ -230,64 +297,403 @@ class CalendarEventService
                 }
             }
 
-            $selectedFile = null;
-            $selectedId = (int)$poster['file_id'];
-            if ($selectedId > 0) {
-                foreach ($imageFiles as $file) {
-                    if ((int)$file->id === $selectedId) {
-                        $selectedFile = $file;
-                        break;
-                    }
-                }
-            }
-
-            $event['illustration'] = $selectedFile !== null
-                ? self::imagePresentation($selectedFile, ImageVariant::WIDTH_CARD)
-                : null;
-            $event['illustration_file_id'] = $selectedFile !== null ? (int)$selectedFile->id : null;
-            $event['illustration_position'] = EventPoster::normalizePosition($poster['position'] ?? '');
-
-            $otherImages = [];
-            if ($selectedFile !== null && !empty($poster['show_gallery'])) {
-                foreach ($imageFiles as $file) {
-                    if ((int)$file->id !== (int)$selectedFile->id) {
-                        $otherImages[] = self::imagePresentation($file, ImageVariant::WIDTH_CARD);
-                    }
-                }
-            }
-            $event['other_images'] = $otherImages;
-            $event['gallery_file_ids'] = array_map(
-                static fn(array $item): int => (int)($item['file_id'] ?? 0),
-                $otherImages
-            );
-
-            $documents = [];
-            if (!empty($poster['show_files'])) {
-                foreach ($documentFiles as $file) {
-                    $documents[] = self::documentPresentation($file);
-                }
-            }
-            $event['documents'] = $documents;
-            $event['document_file_ids'] = array_map(
-                static fn(array $item): int => (int)($item['file_id'] ?? 0),
-                $documents
-            );
-
-            if ($includeCandidates) {
-                $event['candidate_images'] = array_map(
-                    static fn(File $file): array => self::candidateImageData($file),
-                    $imageFiles
-                );
-                $event['candidate_documents'] = array_map(
-                    static fn(File $file): array => self::candidateDocumentData($file),
-                    $documentFiles
-                );
-            }
-
-            $events[] = $event;
+            $events[] = self::applyPosterMedia($event, $imageFiles, $documentFiles, $poster, $includeCandidates);
         }
 
         return $events;
+    }
+
+    /**
+     * Build media fields and presentation state for one event.
+     *
+     * @param array<string, mixed> $event
+     * @param File[] $imageFiles
+     * @param File[] $documentFiles
+     * @param array<string, mixed> $poster
+     * @return array<string, mixed>
+     */
+    private static function applyPosterMedia(
+        array $event,
+        array $imageFiles,
+        array $documentFiles,
+        array $poster,
+        bool $includeCandidates = false
+    ): array {
+        $selectedFile = null;
+        $selectedId = (int)($poster['file_id'] ?? 0);
+        if ($selectedId > 0) {
+            foreach ($imageFiles as $file) {
+                if ((int)$file->id === $selectedId) {
+                    $selectedFile = $file;
+                    break;
+                }
+            }
+        }
+
+        $event['illustration'] = $selectedFile !== null
+            ? self::imagePresentation($selectedFile, ImageVariant::WIDTH_CARD)
+            : null;
+        $event['illustration_file_id'] = $selectedFile !== null ? (int)$selectedFile->id : null;
+        $event['illustration_position'] = EventPoster::normalizePosition($poster['position'] ?? '');
+        $event['presentation'] = EventPoster::normalizePresentation($poster['presentation'] ?? EventPoster::PRESENTATION_CLASSIC);
+        $event['text_side'] = GalleryPresentation::normalizeTextSide($poster['text_side'] ?? null);
+        $event['text_width'] = GalleryPresentation::normalizeTextWidth($poster['text_width'] ?? null);
+        $event['presentation_options'] = GalleryPresentation::normalizePresentationOptions(
+            $poster['presentation_options'] ?? []
+        );
+
+        $otherImages = [];
+        if ($selectedFile !== null && !empty($poster['show_gallery'])) {
+            foreach ($imageFiles as $file) {
+                if ((int)$file->id !== (int)$selectedFile->id) {
+                    $otherImages[] = self::imagePresentation($file, ImageVariant::WIDTH_CARD);
+                }
+            }
+        }
+        $event['other_images'] = $otherImages;
+        $event['gallery_file_ids'] = array_map(
+            static fn(array $item): int => (int)($item['file_id'] ?? 0),
+            $otherImages
+        );
+
+        $documents = [];
+        if (!empty($poster['show_files'])) {
+            foreach ($documentFiles as $file) {
+                $documents[] = self::documentPresentation($file);
+            }
+        }
+        $event['documents'] = $documents;
+        $event['document_file_ids'] = array_map(
+            static fn(array $item): int => (int)($item['file_id'] ?? 0),
+            $documents
+        );
+
+        if ($includeCandidates) {
+            $event['candidate_images'] = array_map(
+                static fn(File $file): array => self::candidateImageData($file),
+                $imageFiles
+            );
+            $event['candidate_documents'] = array_map(
+                static fn(File $file): array => self::candidateDocumentData($file),
+                $documentFiles
+            );
+        }
+
+        return $event;
+    }
+
+    /**
+     * Render data for one event with a transient (unsaved) poster state used by
+     * the admin builder live preview.
+     *
+     * @param array<string, mixed> $state
+     * @return array<string, mixed>|null
+     */
+    public static function previewEvent(int $eventId, array $state): ?array
+    {
+        if ($eventId <= 0) {
+            return null;
+        }
+
+        $entry = CalendarEntry::findOne($eventId);
+        if ($entry === null) {
+            return null;
+        }
+
+        $rootId = EventTagService::resolveRootEventId($eventId);
+        if ($rootId <= 0) {
+            return null;
+        }
+        // Builder previews also cover already published (possibly past or
+        // untagged) events, which are kept editable in the collapsed history.
+        $hasActivePublication = EventPublication::find()
+            ->where([
+                'event_id' => $rootId,
+                'state' => [EventPublication::STATE_PUBLISHED, EventPublication::STATE_CANCELLED_VISIBLE],
+            ])
+            ->exists();
+        if (!EventTagService::isTagged($rootId) && !$hasActivePublication) {
+            return null;
+        }
+
+        try {
+            $event = self::baseEventData($entry);
+        } catch (\Throwable $e) {
+            Yii::error($e, 'vitrine');
+            return null;
+        }
+        if ($event === null) {
+            return null;
+        }
+        $event['root_event_id'] = $rootId;
+
+        $files = self::attachedFilesByEvent([$eventId])[$eventId] ?? [];
+        $imageFiles = [];
+        $documentFiles = [];
+        foreach ($files as $file) {
+            if (self::isImageFile($file)) {
+                $imageFiles[] = $file;
+            } else {
+                $documentFiles[] = $file;
+            }
+        }
+
+        $illustrationId = (int)($state['illustration_file_id'] ?? 0);
+        $hasIllustration = false;
+        foreach ($imageFiles as $file) {
+            if ((int)$file->id === $illustrationId) {
+                $hasIllustration = true;
+                break;
+            }
+        }
+        if (!$hasIllustration) {
+            $illustrationId = 0;
+        }
+
+        $poster = [
+            'file_id' => $illustrationId,
+            'position' => EventPoster::normalizePosition($state['position'] ?? EventPoster::POSITION_LEFT),
+            'show_gallery' => $illustrationId > 0 && !empty($state['show_gallery']),
+            'show_files' => !empty($state['show_files']),
+            'presentation' => EventPoster::normalizePresentation($state['presentation'] ?? EventPoster::PRESENTATION_CLASSIC),
+            'text_side' => GalleryPresentation::normalizeTextSide($state['text_side'] ?? null),
+            'text_width' => GalleryPresentation::normalizeTextWidth($state['text_width'] ?? null),
+            'presentation_options' => GalleryPresentation::normalizePresentationOptions(
+                $state['presentation_options'] ?? []
+            ),
+        ];
+
+        return self::applyPosterMedia($event, $imageFiles, $documentFiles, $poster, false);
+    }
+
+    /**
+     * Published events of one events container, including past ones, for the
+     * collapsed builder history.
+     *
+     * @param int[] $selectedRootIds event ids currently kept in the container draft
+     * @return array<int, array<string, mixed>>
+     */
+    public static function publishedHistory(int $containerId, array $selectedRootIds): array
+    {
+        if ($containerId <= 0) {
+            return [];
+        }
+
+        $publications = EventPublication::find()
+            ->where([
+                'container_id' => $containerId,
+                'state' => [EventPublication::STATE_PUBLISHED, EventPublication::STATE_CANCELLED_VISIBLE],
+            ])
+            ->orderBy(['published_at' => SORT_DESC, 'id' => SORT_DESC])
+            ->all();
+
+        if (empty($publications)) {
+            return [];
+        }
+
+        $rootIds = array_values(array_unique(array_filter(array_map(
+            static fn(EventPublication $publication): int => (int)$publication->event_id,
+            $publications
+        ))));
+        $entries = CalendarEntry::find()
+            ->where(['id' => $rootIds])
+            ->indexBy('id')
+            ->all();
+        $posterMap = self::posterMap($rootIds);
+        $filesByEvent = self::attachedFilesByEvent($rootIds);
+        $selected = array_fill_keys(array_map('intval', $selectedRootIds), true);
+
+        $history = [];
+        foreach ($publications as $publication) {
+            $rootId = (int)$publication->event_id;
+            if ($rootId <= 0) {
+                continue;
+            }
+
+            $entry = $entries[$rootId] ?? null;
+            $isPast = false;
+            $event = null;
+            if ($entry !== null) {
+                try {
+                    $isPast = (bool)$entry->isPast();
+                    $event = self::baseEventData($entry);
+                } catch (\Throwable $e) {
+                    Yii::error($e, 'vitrine');
+                    $event = null;
+                }
+            }
+
+            if ($event === null) {
+                $event = [
+                    'event_id' => $rootId,
+                    'title' => 'Événement #' . $rootId,
+                    'start' => '',
+                    'end' => '',
+                    'date_label' => '',
+                    'time_label' => '',
+                    'location' => '',
+                    'description' => '',
+                    'full_description' => '',
+                    'url' => '',
+                    'cancelled' => $publication->state === EventPublication::STATE_CANCELLED_VISIBLE,
+                ];
+            }
+
+            $contentModel = $entry !== null ? $entry->content : null;
+            $event['root_event_id'] = $rootId;
+            $event['created_at'] = $contentModel !== null && !empty($contentModel->created_at)
+                ? (string)$contentModel->created_at
+                : null;
+            $event['updated_at'] = $contentModel !== null && !empty($contentModel->updated_at)
+                ? (string)$contentModel->updated_at
+                : null;
+            $event['missing'] = $entry === null;
+            $event['is_past'] = $isPast;
+            $event['tagged'] = EventTagService::isTagged($rootId);
+            $event['pending_removal'] = !isset($selected[$rootId]);
+
+            $imageFiles = [];
+            $documentFiles = [];
+            foreach ($filesByEvent[$rootId] ?? [] as $file) {
+                if (self::isImageFile($file)) {
+                    $imageFiles[] = $file;
+                } else {
+                    $documentFiles[] = $file;
+                }
+            }
+
+            $poster = $posterMap[$rootId] ?? [
+                'file_id' => 0,
+                'position' => EventPoster::POSITION_LEFT,
+                'show_gallery' => false,
+                'show_files' => false,
+                'presentation' => EventPoster::PRESENTATION_CLASSIC,
+                'text_side' => GalleryPresentation::DEFAULT_TEXT_SIDE,
+                'text_width' => GalleryPresentation::DEFAULT_TEXT_WIDTH,
+                'presentation_options' => GalleryPresentation::defaultPresentationOptions(),
+            ];
+
+            $history[] = self::applyPosterMedia($event, $imageFiles, $documentFiles, $poster, true);
+        }
+
+        // Most recent event first; entries without a start date go last.
+        usort($history, static function (array $a, array $b): int {
+            $aStart = (string)($a['start'] ?? '');
+            $bStart = (string)($b['start'] ?? '');
+            if ($aStart === '' && $bStart === '') {
+                return ((int)($b['event_id'] ?? 0)) <=> ((int)($a['event_id'] ?? 0));
+            }
+            if ($aStart === '') {
+                return 1;
+            }
+            if ($bStart === '') {
+                return -1;
+            }
+            $comparison = strcmp($bStart, $aStart);
+
+            return $comparison !== 0 ? $comparison : ((int)($b['event_id'] ?? 0)) <=> ((int)($a['event_id'] ?? 0));
+        });
+
+        return $history;
+    }
+
+    /**
+     * Formatted created/updated labels for one history row.
+     *
+     * @param array<string, mixed> $event
+     * @return array{created: string, updated: string}
+     */
+    public static function historyDateLabels(array $event): array
+    {
+        $created = trim((string)($event['created_at'] ?? ''));
+        $updated = trim((string)($event['updated_at'] ?? ''));
+        $createdLabel = '';
+        $updatedLabel = '';
+        $createdTs = $created !== '' ? strtotime($created) : false;
+        $updatedTs = $updated !== '' ? strtotime($updated) : false;
+        if ($createdTs !== false) {
+            $createdLabel = 'Créé le ' . Yii::$app->formatter->asDate($createdTs, 'short');
+        }
+        if ($updatedTs !== false && ($createdTs === false || $updatedTs > $createdTs)) {
+            $updatedLabel = 'Modifié le ' . Yii::$app->formatter->asDatetime($updatedTs, 'short');
+        }
+
+        return [
+            'created' => $createdLabel,
+            'updated' => $updatedLabel,
+        ];
+    }
+
+    /**
+     * @param array<string, mixed> $event
+     */
+    public static function historyDateLine(array $event): string
+    {
+        return trim(implode(' · ', array_filter([
+            trim((string)($event['date_label'] ?? '')),
+            trim((string)($event['time_label'] ?? '')),
+        ])));
+    }
+
+    /**
+     * Thumbnail of a published event: chosen illustration, otherwise the first
+     * attached photo.
+     *
+     * @param array<string, mixed> $event
+     * @param array<string, mixed>|null $posterEntry
+     */
+    public static function historyThumb(array $event, ?array $posterEntry): string
+    {
+        $chosenId = (int)($posterEntry['file_id'] ?? 0);
+        $first = '';
+        $chosen = '';
+        foreach ((array)($event['candidate_images'] ?? []) as $candidate) {
+            $thumb = trim((string)($candidate['thumb'] ?? ''));
+            if ($thumb === '') {
+                continue;
+            }
+            if ($first === '') {
+                $first = $thumb;
+            }
+            if ($chosenId > 0 && (int)($candidate['id'] ?? 0) === $chosenId) {
+                $chosen = $thumb;
+                break;
+            }
+        }
+
+        return $chosen !== '' ? $chosen : $first;
+    }
+
+    /**
+     * @param array<string, mixed> $event
+     * @return array<int, array{text: string, class: string}>
+     */
+    public static function historyBadges(array $event, bool $pendingRemoval, ?string $changedAt = null): array
+    {
+        $badges = [];
+        if (!empty($event['cancelled'])) {
+            $badges[] = ['text' => 'Annulé', 'class' => 'text-bg-danger'];
+        }
+        if (!empty($event['is_past'])) {
+            $badges[] = ['text' => 'Terminé', 'class' => 'text-bg-secondary'];
+        }
+        if (!empty($event['missing'])) {
+            $badges[] = ['text' => 'Introuvable dans Calendar', 'class' => 'text-bg-secondary'];
+        } elseif (empty($event['tagged'])) {
+            $badges[] = ['text' => 'Hors tag Vitrine', 'class' => 'text-bg-warning'];
+        }
+        if ($pendingRemoval) {
+            $badges[] = ['text' => 'Retrait prévu à la prochaine publication', 'class' => 'text-bg-warning'];
+        } elseif ($changedAt !== null && $changedAt !== '') {
+            $changedTs = strtotime($changedAt);
+            $badges[] = [
+                'text' => 'Modifié depuis la publication'
+                    . ($changedTs !== false ? ' (' . Yii::$app->formatter->asDatetime($changedTs, 'short') . ')' : ''),
+                'class' => 'text-bg-warning',
+            ];
+        }
+
+        return $badges;
     }
 
     /**
@@ -637,6 +1043,7 @@ class CalendarEventService
             'description' => mb_strlen($description) > 280
                 ? mb_substr($description, 0, 277) . '…'
                 : $description,
+            'full_description' => $description,
             'url' => (string)$entry->getUrl(),
             'cancelled' => $cancelled,
         ];

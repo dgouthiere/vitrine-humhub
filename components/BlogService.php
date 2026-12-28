@@ -2,203 +2,450 @@
 
 namespace humhub\modules\vitrine\components;
 
-use humhub\modules\gallery_plus\models\GalleryImage;
-use humhub\modules\vitrine\models\Article;
-use humhub\modules\vitrine\models\ArticleImage;
+use humhub\helpers\Html;
+use humhub\modules\content\widgets\richtext\converter\RichTextToHtmlConverter;
+use humhub\modules\content\widgets\richtext\converter\RichTextToPlainTextConverter;
+use humhub\modules\file\models\File;
+use humhub\modules\gallery_plus\components\ImageVariant;
+use humhub\modules\post\models\Post;
 use humhub\modules\vitrine\models\Container;
-use humhub\modules\vitrine\models\MediaUsage;
 use humhub\modules\vitrine\models\Page;
+use humhub\modules\vitrine\models\PostPresentation;
+use humhub\modules\vitrine\models\PostTag;
 use Yii;
-use yii\db\Expression;
 use yii\helpers\Url;
 
 /**
- * Reads, presents and saves the light editorial blog of the Vitrine.
+ * Resolves the Vitrine Journal from tagged HumHub feed posts.
+ *
+ * Posts are the authoritative source: the Vitrine only stores Journal
+ * presentation settings per post (category, cover, presentation mode, slug).
  */
 class BlogService
 {
     private static ?Page $blogPageCache = null;
     private static bool $blogPageResolved = false;
 
-    /**
-     * Presentation array of an article for listings (full = false) or the
-     * dedicated article page (full = true).
-     */
-    public static function presentArticle(Article $article, bool $full = false, ?array $coverOverride = null, bool $coverResolved = false): array
+    /** @var array<string, array<int, array{post: Post, presentation: PostPresentation}>> */
+    private static array $entriesCache = [];
+
+    public static function flushEntriesCache(): void
     {
-        $articleId = (int)$article->id;
-        $isPublished = $article->status === Article::STATUS_PUBLISHED;
-        $cover = null;
-        $coverId = (int)$article->cover_image_id;
-        if ($coverId > 0) {
-            if ($coverResolved) {
-                $cover = $coverOverride;
+        self::$entriesCache = [];
+    }
+
+    /**
+     * Tagged posts that are currently publicly visible (published + public).
+     *
+     * @return array<int, array{post: Post, presentation: PostPresentation}>
+     */
+    public static function publishedEntries(): array
+    {
+        $cacheKey = 'published';
+        if (isset(self::$entriesCache[$cacheKey])) {
+            return self::$entriesCache[$cacheKey];
+        }
+
+        $postIds = array_map('intval', PostTag::find()
+            ->select('post_id')
+            ->where(['is_vitrine' => 1])
+            ->column());
+        if (empty($postIds)) {
+            return self::$entriesCache[$cacheKey] = [];
+        }
+
+        $posts = Post::find()
+            ->where(['id' => $postIds])
+            ->with(['content'])
+            ->all();
+        $presentations = PostPresentation::find()
+            ->where(['post_id' => $postIds])
+            ->indexBy('post_id')
+            ->all();
+
+        $entries = [];
+        foreach ($posts as $post) {
+            if (!PostTagService::isEligible($post)) {
+                continue;
+            }
+            $entries[] = [
+                'post' => $post,
+                'presentation' => $presentations[(int)$post->id] ?? PostPresentation::defaultsFor($post),
+                'created_at' => (string)($post->content !== null ? $post->content->created_at : $post->created_at),
+                'id' => (int)$post->id,
+            ];
+        }
+
+        usort($entries, static function (array $a, array $b): int {
+            $cmp = strcmp((string)$b['created_at'], (string)$a['created_at']);
+
+            return $cmp !== 0 ? $cmp : ((int)$b['id'] <=> (int)$a['id']);
+        });
+
+        return self::$entriesCache[$cacheKey] = $entries;
+    }
+
+    public static function publishedCount(): int
+    {
+        return count(self::publishedEntries());
+    }
+
+    /**
+     * All tagged posts for the Journal admin list (including posts that are no
+     * longer publicly eligible so the admin can spot them).
+     *
+     * @return array<int, array{post: Post, presentation: PostPresentation, data: array<string, mixed>, eligible: bool}>
+     */
+    public static function adminTaggedArticles(int $limit = 0): array
+    {
+        $postIds = array_map('intval', PostTag::find()
+            ->select('post_id')
+            ->where(['is_vitrine' => 1])
+            ->column());
+        if (empty($postIds)) {
+            return [];
+        }
+
+        $posts = Post::find()
+            ->where(['id' => $postIds])
+            ->with(['content'])
+            ->all();
+        $presentations = PostPresentation::find()
+            ->where(['post_id' => $postIds])
+            ->indexBy('post_id')
+            ->all();
+
+        $rows = [];
+        foreach ($posts as $post) {
+            $presentation = $presentations[(int)$post->id] ?? PostPresentation::defaultsFor($post);
+            $rows[] = [
+                'post' => $post,
+                'presentation' => $presentation,
+                'data' => self::presentArticle($post, false, $presentation),
+                'eligible' => PostTagService::isEligible($post),
+                'created_at' => (string)($post->content !== null ? $post->content->created_at : $post->created_at),
+                'id' => (int)$post->id,
+            ];
+        }
+
+        usort($rows, static function (array $a, array $b): int {
+            $cmp = strcmp((string)$b['created_at'], (string)$a['created_at']);
+
+            return $cmp !== 0 ? $cmp : ((int)$b['id'] <=> (int)$a['id']);
+        });
+
+        if ($limit > 0) {
+            $rows = array_slice($rows, 0, $limit);
+        }
+
+        return $rows;
+    }
+
+    /**
+     * Images attached to a post, in attachment order.
+     *
+     * @return File[]
+     */
+    public static function postImages(Post $post): array
+    {
+        if ((int)$post->id <= 0) {
+            return [];
+        }
+
+        $files = File::find()
+            ->where([
+                'object_model' => Post::class,
+                'object_id' => (string)$post->id,
+            ])
+            ->orderBy(['sort_order' => SORT_ASC, 'id' => SORT_ASC])
+            ->all();
+
+        return array_values(array_filter(
+            $files,
+            static fn(File $file): bool => str_starts_with(strtolower((string)$file->mime_type), 'image/')
+        ));
+    }
+
+    public static function postFileUrl(int $fileId, int $width = ImageVariant::WIDTH_WALL): string
+    {
+        return Url::to([
+            '/vitrine/media/post-file',
+            'id' => $fileId,
+            'w' => ImageVariant::normalizeWidth($width),
+        ]);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public static function filePresentation(File $file): array
+    {
+        $fileId = (int)$file->id;
+        $title = trim((string)$file->title);
+        if ($title === '') {
+            $title = trim((string)$file->file_name);
+        }
+        if ($title === '') {
+            $title = 'Photo';
+        }
+
+        return [
+            'id' => $fileId,
+            'file_id' => $fileId,
+            'title' => $title,
+            'alt' => $title,
+            'author' => '',
+            'ratio' => 1.5,
+            'url' => self::postFileUrl($fileId, ImageVariant::WIDTH_WALL),
+            'thumb' => self::postFileUrl($fileId, ImageVariant::WIDTH_GRID),
+            'full' => self::postFileUrl($fileId, ImageVariant::WIDTH_VIEWER),
+        ];
+    }
+
+    /**
+     * Images shown in the Journal article: the chosen illustration followed
+     * by the other attached photos when "Afficher les autres photos jointes"
+     * is enabled. Without illustration, no image is displayed (same rule as
+     * events).
+     *
+     * @return File[]
+     */
+    public static function effectiveGalleryFiles(Post $post, PostPresentation $presentation): array
+    {
+        $files = self::postImages($post);
+        $coverFileId = (int)$presentation->cover_file_id;
+        $coverFile = null;
+        $others = [];
+        foreach ($files as $file) {
+            if ((int)$file->id === $coverFileId) {
+                $coverFile = $file;
             } else {
-                $coverImages = GalleryPhotoService::imagesByIds(
-                    [$coverId],
-                    true,
-                    MediaUsage::TARGET_ARTICLE,
-                    $articleId,
-                    $isPublished,
-                );
-                $cover = $coverImages[0] ?? null;
+                $others[] = $file;
+            }
+        }
+        if ($coverFile === null) {
+            return [];
+        }
+        if ((int)$presentation->show_other_images !== 1) {
+            return [$coverFile];
+        }
+
+        return array_merge([$coverFile], $others);
+    }
+
+    public static function isPostFilePubliclyAllowed(int $fileId): bool
+    {
+        if ($fileId <= 0) {
+            return false;
+        }
+        $file = File::findOne($fileId);
+        if ($file === null
+            || (string)$file->object_model !== Post::class
+            || !str_starts_with(strtolower((string)$file->mime_type), 'image/')) {
+            return false;
+        }
+        $post = Post::findOne((int)$file->object_id);
+        if ($post === null) {
+            return false;
+        }
+
+        return PostTagService::isTagged((int)$post->id) && PostTagService::isEligible($post);
+    }
+
+    public static function messageWithoutInlineImages(string $message): string
+    {
+        $text = preg_replace('/!\[[^\]]*\]\([^)]*\)/u', '', $message);
+
+        return trim((string)$text);
+    }
+
+    public static function plainText(Post $post): string
+    {
+        $message = self::messageWithoutInlineImages((string)$post->message);
+        try {
+            $text = RichTextToPlainTextConverter::process($message);
+        } catch (\Throwable $e) {
+            $text = html_entity_decode(strip_tags($message), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        }
+        $text = str_replace(["\r\n", "\r"], "\n", (string)$text);
+        $text = preg_replace('/[ \t]+/u', ' ', $text);
+        $text = preg_replace('/\s*\n\s*/', "\n", (string)$text);
+        $text = preg_replace('/\n{3,}/', "\n\n", (string)$text);
+
+        return trim((string)$text);
+    }
+
+    public static function articleTitle(Post $post): string
+    {
+        $title = trim((string)$post->title);
+        if ($title !== '') {
+            return $title;
+        }
+        $plain = self::plainText($post);
+        if ($plain !== '') {
+            $firstLine = trim((string)strtok($plain, "\n"));
+            if ($firstLine !== '') {
+                return mb_strlen($firstLine) > 90 ? mb_substr($firstLine, 0, 87) . '…' : $firstLine;
             }
         }
 
-        $gallery = [];
-        if ($full) {
-            $coverId = (int)$article->cover_image_id;
-            $imageIds = array_map(
-                'intval',
-                $article->getImages()->select('image_id')->column()
-            );
-            if ($coverId > 0) {
-                $imageIds = array_values(array_filter(
-                    $imageIds,
-                    static fn (int $imageId): bool => $imageId !== $coverId
-                ));
+        return 'Article #' . (int)$post->id;
+    }
+
+    public static function renderBodyHtml(Post $post): string
+    {
+        $message = self::messageWithoutInlineImages((string)$post->message);
+        if ($message === '') {
+            return '';
+        }
+        try {
+            $html = RichTextToHtmlConverter::process($message, ['linkTarget' => '_blank']);
+            if (trim((string)$html) !== '') {
+                return (string)$html;
             }
-            if ($cover !== null) {
-                $gallery[] = $cover;
-            }
-            if (!empty($imageIds)) {
-                foreach (GalleryPhotoService::imagesByIds(
-                    $imageIds,
-                    true,
-                    MediaUsage::TARGET_ARTICLE,
-                    $articleId,
-                    $isPublished,
-                ) as $image) {
-                    $gallery[] = $image;
-                }
-            }
+        } catch (\Throwable $e) {
+            Yii::error($e, 'vitrine');
         }
 
-        $publishedAt = trim((string)$article->published_at);
-        $dateLabel = '';
-        $dateIso = '';
-        if ($publishedAt !== '') {
-            $timestamp = strtotime($publishedAt);
-            if ($timestamp !== false) {
-                $dateLabel = (string)Yii::$app->formatter->asDate($timestamp, 'long');
-                $dateIso = date('Y-m-d', $timestamp);
-            }
+        return nl2br(Html::encode($message));
+    }
+
+    /**
+     * Presentation array of a post for listings (full = false) or the article
+     * page (full = true).
+     *
+     * @return array<string, mixed>
+     */
+    public static function presentArticle(Post $post, bool $full = false, ?PostPresentation $presentation = null): array
+    {
+        if ($presentation === null || (int)$presentation->post_id !== (int)$post->id) {
+            $presentation = PostPresentation::findOne(['post_id' => (int)$post->id])
+                ?? PostPresentation::defaultsFor($post);
         }
+
+        $content = $post->content;
+        $createdAt = (string)($content !== null && !empty($content->created_at)
+            ? $content->created_at
+            : ($post->created_at ?? ''));
+        $timestamp = $createdAt !== '' ? strtotime($createdAt) : false;
+        $dateLabel = $timestamp !== false ? (string)Yii::$app->formatter->asDate($timestamp, 'long') : '';
+        $dateIso = $timestamp !== false ? date('Y-m-d', $timestamp) : '';
+
+        $orderedFiles = self::effectiveGalleryFiles($post, $presentation);
+        $orderedById = [];
+        foreach ($orderedFiles as $file) {
+            $orderedById[(int)$file->id] = $file;
+        }
+        $coverFileId = !empty($orderedFiles) ? (int)$orderedFiles[0]->id : 0;
+        $cover = $coverFileId > 0 ? self::filePresentation($orderedById[$coverFileId]) : null;
+
+        $plain = self::plainText($post);
+        $excerpt = self::excerpt($plain, 240);
+        $categoryKey = (string)($presentation->category ?? '');
+        $categoryLabel = PostPresentation::getCategoryLabelFor($categoryKey);
 
         $data = [
-            'id' => (int)$article->id,
-            'title' => (string)$article->title,
-            'slug' => (string)$article->slug,
-            'url' => Url::to(['/vitrine/article/view', 'slug' => $article->slug]),
-            'category_key' => (string)($article->category ?? ''),
-            'category_label' => $article->getCategoryLabel(),
-            'excerpt' => $article->getExcerptText(240),
-            'published_at' => $publishedAt,
+            'id' => (int)$post->id,
+            'title' => self::articleTitle($post),
+            'slug' => (string)$presentation->slug,
+            'url' => Url::to(['/vitrine/article/view', 'slug' => (string)$presentation->slug]),
+            'category_key' => $categoryKey,
+            'category_label' => $categoryLabel,
+            'excerpt' => $excerpt,
+            'published_at' => $createdAt,
             'date_label' => $dateLabel,
             'date_iso' => $dateIso,
             'cover' => $cover,
-            'presentation' => Article::normalizePresentation($article->presentation ?? Article::DEFAULT_PRESENTATION),
-            'presentation_options' => GalleryPresentation::decodePresentationOptions($article->presentation_options ?? null),
-            'text_side' => GalleryPresentation::normalizeTextSide($article->text_side ?? null),
-            'text_width' => GalleryPresentation::normalizeTextWidth($article->text_width ?? null),
-            'featured_image_width' => Article::normalizeFeaturedImageWidth($article->featured_image_width),
-            'show_excerpt' => !empty($article->show_excerpt) ? 1 : 0,
+            'presentation' => PostPresentation::normalizePresentation($presentation->presentation ?? PostPresentation::DEFAULT_PRESENTATION),
+            'presentation_options' => $presentation->getPresentationOptionsArray(),
+            'text_side' => GalleryPresentation::normalizeTextSide($presentation->text_side ?? null),
+            'text_width' => GalleryPresentation::normalizeTextWidth($presentation->text_width ?? null),
+            'featured_image_width' => PostPresentation::normalizeFeaturedImageWidth($presentation->featured_image_width),
+            'show_excerpt' => 0,
         ];
 
         if ($full) {
-            $listingExcerpt = (string)$data['excerpt'];
-            $fullExcerpt = trim((string)$article->excerpt);
-            if ($fullExcerpt !== '') {
-                $data['excerpt'] = $fullExcerpt;
+            $data['body'] = $plain;
+            $data['body_html'] = self::renderBodyHtml($post);
+            $data['detail_excerpt'] = '';
+
+            $gallery = [];
+            if ($coverFileId > 0 && isset($orderedById[$coverFileId])) {
+                $gallery[] = self::filePresentation($orderedById[$coverFileId]);
             }
-            $data['detail_excerpt'] = !empty($article->show_excerpt)
-                ? ($fullExcerpt !== '' ? $fullExcerpt : $listingExcerpt)
-                : '';
-            $data['body'] = (string)$article->body;
+            foreach ($orderedFiles as $file) {
+                if ((int)$file->id === $coverFileId) {
+                    continue;
+                }
+                $gallery[] = self::filePresentation($file);
+            }
             $data['gallery'] = $gallery;
         }
 
         return $data;
     }
 
+    private static function excerpt(string $text, int $limit): string
+    {
+        $text = trim(preg_replace('/\s+/u', ' ', $text));
+
+        return mb_strlen($text) > $limit ? rtrim(mb_substr($text, 0, $limit - 1)) . '…' : $text;
+    }
+
     /**
      * Resolve the current request (category filter + pagination) and build the
-     * data of a Journal container. Articles are always read live so publishing
-     * a new article does not require republishing the page.
+     * data of a Journal container. Articles are always read live.
      */
     public static function resolveContainer(array $content): array
     {
         $request = Yii::$app->request;
         $activeCategory = strtolower(trim((string)$request->get('categorie', '')));
-        if ($activeCategory !== '' && !array_key_exists($activeCategory, Article::CATEGORIES)) {
+        if ($activeCategory !== '' && !array_key_exists($activeCategory, PostPresentation::CATEGORIES)) {
             $activeCategory = '';
         }
 
         $perPage = max(1, min(24, (int)($content['limit'] ?? 9)));
         $page = max(1, (int)$request->get('page', 1));
 
-        $baseQuery = Article::find()
-            ->where(['status' => Article::STATUS_PUBLISHED]);
-        if ($activeCategory !== '') {
-            $baseQuery->andWhere(['category' => $activeCategory]);
+        $allEntries = self::publishedEntries();
+
+        // Category counters over all published articles.
+        $counts = [];
+        $allCount = 0;
+        foreach ($allEntries as $entry) {
+            $category = (string)($entry['presentation']->category ?? '');
+            $allCount++;
+            if ($category !== '' && array_key_exists($category, PostPresentation::CATEGORIES)) {
+                $counts[$category] = ($counts[$category] ?? 0) + 1;
+            }
         }
 
-        $total = (int)(clone $baseQuery)->count();
+        $entries = array_values(array_filter(
+            $allEntries,
+            static function (array $entry) use ($activeCategory): bool {
+                if ($activeCategory === '') {
+                    return true;
+                }
+
+                return (string)($entry['presentation']->category ?? '') === $activeCategory;
+            }
+        ));
+
+        $total = count($entries);
         $pages = max(1, (int)ceil($total / $perPage));
         if ($page > $pages) {
             $page = $pages;
         }
-
-        $rows = (clone $baseQuery)
-            ->orderBy(['published_at' => SORT_DESC, 'id' => SORT_DESC])
-            ->offset(($page - 1) * $perPage)
-            ->limit($perPage)
-            ->all();
-
-        $coverIds = array_values(array_unique(array_filter(array_map(
-            static fn(Article $article): int => (int)$article->cover_image_id,
-            $rows
-        ))));
-        $coverMap = [];
-        if (!empty($coverIds)) {
-            foreach (GalleryPhotoService::imagesByIds(
-                $coverIds,
-                true,
-                MediaUsage::TARGET_ARTICLE,
-                null,
-                true,
-            ) as $image) {
-                $coverMap[(int)($image['id'] ?? 0)] = $image;
-            }
-        }
+        $rows = array_slice($entries, ($page - 1) * $perPage, $perPage);
 
         $articles = [];
-        foreach ($rows as $row) {
-            $coverId = (int)$row->cover_image_id;
-            $articles[] = self::presentArticle($row, false, $coverMap[$coverId] ?? null, true);
+        foreach ($rows as $entry) {
+            $articles[] = self::presentArticle($entry['post'], false, $entry['presentation']);
         }
 
         $featured = null;
         if ($page === 1 && !empty($articles)) {
             $featured = array_shift($articles);
-        }
-
-        // Category counters over all published articles.
-        $countRows = Article::find()
-            ->select(['category', 'cnt' => new Expression('COUNT(*)')])
-            ->where(['status' => Article::STATUS_PUBLISHED])
-            ->groupBy('category')
-            ->asArray()
-            ->all();
-        $counts = [];
-        $allCount = 0;
-        foreach ($countRows as $row) {
-            $count = (int)($row['cnt'] ?? 0);
-            $key = (string)($row['category'] ?? '');
-            $allCount += $count;
-            if ($key !== '' && array_key_exists($key, Article::CATEGORIES)) {
-                $counts[$key] = $count;
-            }
         }
 
         $categories = [
@@ -209,7 +456,7 @@ class BlogService
                 'active' => $activeCategory === '',
             ],
         ];
-        foreach (Article::CATEGORIES as $key => $label) {
+        foreach (PostPresentation::CATEGORIES as $key => $label) {
             $count = $counts[$key] ?? 0;
             if ($count <= 0 && $key !== $activeCategory) {
                 continue;
@@ -227,7 +474,7 @@ class BlogService
             'articles' => $articles,
             'categories' => $categories,
             'active_category' => $activeCategory,
-            'active_category_label' => $activeCategory !== '' ? (Article::CATEGORIES[$activeCategory] ?? '') : '',
+            'active_category_label' => $activeCategory !== '' ? (PostPresentation::CATEGORIES[$activeCategory] ?? '') : '',
             'all_count' => $allCount,
             'pagination' => [
                 'page' => $page,
@@ -243,40 +490,30 @@ class BlogService
      *
      * @return array{previous: array<string, mixed>|null, next: array<string, mixed>|null}
      */
-    public static function adjacentArticles(Article $article): array
+    public static function adjacentArticles(Post $post): array
     {
-        $id = (int)$article->id;
-        $publishedAt = (string)$article->published_at;
-
-        $previousQuery = Article::find()
-            ->where(['status' => Article::STATUS_PUBLISHED])
-            ->andWhere(['<>', 'id', $id]);
-        $nextQuery = Article::find()
-            ->where(['status' => Article::STATUS_PUBLISHED])
-            ->andWhere(['<>', 'id', $id]);
-
-        if ($publishedAt !== '') {
-            $previousQuery->andWhere([
-                'or',
-                ['<', 'published_at', $publishedAt],
-                ['and', ['published_at' => $publishedAt], ['<', 'id', $id]],
-            ])->orderBy(['published_at' => SORT_DESC, 'id' => SORT_DESC]);
-            $nextQuery->andWhere([
-                'or',
-                ['>', 'published_at', $publishedAt],
-                ['and', ['published_at' => $publishedAt], ['>', 'id', $id]],
-            ])->orderBy(['published_at' => SORT_ASC, 'id' => SORT_ASC]);
-        } else {
-            $previousQuery->andWhere(['<', 'id', $id])->orderBy(['id' => SORT_DESC]);
-            $nextQuery->andWhere(['>', 'id', $id])->orderBy(['id' => SORT_ASC]);
+        $entries = self::publishedEntries();
+        $index = null;
+        foreach ($entries as $position => $entry) {
+            if ((int)$entry['post']->id === (int)$post->id) {
+                $index = $position;
+                break;
+            }
+        }
+        if ($index === null) {
+            return ['previous' => null, 'next' => null];
         }
 
-        $previous = $previousQuery->limit(1)->one();
-        $next = $nextQuery->limit(1)->one();
+        $previous = $entries[$index + 1] ?? null;
+        $next = $entries[$index - 1] ?? null;
 
         return [
-            'previous' => $previous !== null ? self::presentArticle($previous, false) : null,
-            'next' => $next !== null ? self::presentArticle($next, false) : null,
+            'previous' => $previous !== null
+                ? self::presentArticle($previous['post'], false, $previous['presentation'])
+                : null,
+            'next' => $next !== null
+                ? self::presentArticle($next['post'], false, $next['presentation'])
+                : null,
         ];
     }
 
@@ -285,44 +522,48 @@ class BlogService
      *
      * @return array<int, array<string, mixed>>
      */
-    public static function relatedArticles(Article $article, int $limit = 3): array
+    public static function relatedArticles(Post $post, int $limit = 3): array
     {
         $limit = max(0, min(6, $limit));
         if ($limit === 0) {
             return [];
         }
 
+        $entries = array_values(array_filter(
+            self::publishedEntries(),
+            static fn(array $entry): bool => (int)$entry['post']->id !== (int)$post->id
+        ));
+        $presentation = self::presentationForPost($post);
+        $category = (string)($presentation->category ?? '');
+
         $results = [];
-        $ids = [(int)$article->id];
-        $category = (string)($article->category ?? '');
-
         if ($category !== '') {
-            $same = Article::find()
-                ->where(['status' => Article::STATUS_PUBLISHED, 'category' => $category])
-                ->andWhere(['not in', 'id', $ids])
-                ->orderBy(['published_at' => SORT_DESC, 'id' => SORT_DESC])
-                ->limit($limit)
-                ->all();
-            foreach ($same as $row) {
-                $results[] = self::presentArticle($row, false);
-                $ids[] = (int)$row->id;
+            foreach ($entries as $entry) {
+                if (count($results) >= $limit) {
+                    break;
+                }
+                if ((string)($entry['presentation']->category ?? '') === $category) {
+                    $results[] = self::presentArticle($entry['post'], false, $entry['presentation']);
+                }
+            }
+        }
+        foreach ($entries as $entry) {
+            if (count($results) >= $limit) {
+                break;
+            }
+            $already = false;
+            foreach ($results as $result) {
+                if ((int)$result['id'] === (int)$entry['post']->id) {
+                    $already = true;
+                    break;
+                }
+            }
+            if (!$already) {
+                $results[] = self::presentArticle($entry['post'], false, $entry['presentation']);
             }
         }
 
-        if (count($results) < $limit) {
-            $others = Article::find()
-                ->where(['status' => Article::STATUS_PUBLISHED])
-                ->andWhere(['not in', 'id', $ids])
-                ->orderBy(['published_at' => SORT_DESC, 'id' => SORT_DESC])
-                ->limit($limit - count($results))
-                ->all();
-            foreach ($others as $row) {
-                $results[] = self::presentArticle($row, false);
-                $ids[] = (int)$row->id;
-            }
-        }
-
-        return $results;
+        return array_slice($results, 0, $limit);
     }
 
     /**
@@ -363,184 +604,86 @@ class BlogService
     }
 
     /**
-     * @param array<string, mixed> $data
-     * @return string[] Validation errors
+     * The Journal container edited in the builder (for settings links).
      */
-    public static function saveArticle(Article $article, array $data): array
+    public static function blogContainer(): ?Container
     {
-        $status = (string)($data['status'] ?? Article::STATUS_DRAFT);
-        if (!array_key_exists($status, Article::statusOptions())) {
-            $status = Article::STATUS_DRAFT;
+        $page = self::blogPage();
+        if ($page === null) {
+            return null;
         }
-
-        $category = trim((string)($data['category'] ?? ''));
-        if ($category !== '' && !array_key_exists($category, Article::CATEGORIES)) {
-            $category = '';
-        }
-
-        $coverId = (int)($data['cover_image_id'] ?? 0);
-        if ($coverId > 0 && GalleryImage::findOne($coverId) === null) {
-            $coverId = 0;
-        }
-
-        $imageIds = GalleryPhotoService::sanitizeIds($data['image_ids'] ?? []);
-        if (!empty($imageIds)) {
-            $existingIds = array_flip(array_map('intval', GalleryImage::find()
-                ->select('id')
-                ->where(['id' => $imageIds, 'is_vitrine' => 1])
-                ->column()));
-            $imageIds = array_values(array_filter(
-                $imageIds,
-                static fn (int $imageId): bool => isset($existingIds[$imageId])
-            ));
-        }
-        if ($coverId > 0 && !in_array($coverId, $imageIds, true)) {
-            $coverId = 0;
-        }
-
-        $articleId = (int)$article->id;
-        $fileIds = MediaUsageService::imageFileIds($imageIds);
-        $availabilityErrors = MediaUsageService::validateAvailability(
-            $fileIds,
-            MediaUsage::TARGET_ARTICLE,
-            $articleId,
-        );
-        if (!empty($availabilityErrors)) {
-            return $availabilityErrors;
-        }
-
-        $publishedDate = trim((string)($data['published_date'] ?? ''));
-        $publishedAt = null;
-        if ($publishedDate !== '' && preg_match('/^\d{4}-\d{2}-\d{2}$/', $publishedDate)) {
-            $publishedAt = $publishedDate . ' 12:00:00';
-        }
-
-        $article->title = trim((string)($data['title'] ?? ''));
-        $article->slug = strtolower(trim((string)($data['slug'] ?? '')));
-        $article->category = $category === '' ? null : $category;
-        $article->excerpt = trim((string)($data['excerpt'] ?? ''));
-        $article->body = trim((string)($data['body'] ?? ''));
-        $article->cover_image_id = $coverId > 0 ? $coverId : null;
-        $article->presentation = Article::normalizePresentation($data['presentation'] ?? Article::DEFAULT_PRESENTATION);
-        $article->presentation_options = GalleryPresentation::encodePresentationOptions($data['presentation_options'] ?? []);
-        $article->text_side = GalleryPresentation::normalizeTextSide($data['text_side'] ?? null);
-        $article->text_width = GalleryPresentation::normalizeTextWidth($data['text_width'] ?? null);
-        $article->featured_image_width = Article::normalizeFeaturedImageWidth(
-            $data['featured_image_width'] ?? Article::DEFAULT_FEATURED_IMAGE_WIDTH
-        );
-        $article->show_excerpt = !empty($data['show_excerpt']) ? 1 : 0;
-        $article->status = $status;
-        $article->published_at = $publishedAt;
-
-        if (!$article->validate()) {
-            return array_values($article->getFirstErrors());
-        }
-
-        $wasPublished = !$article->isNewRecord
-            && (string)$article->getOldAttribute('status') === Article::STATUS_PUBLISHED;
-
-        $transaction = Yii::$app->db->beginTransaction();
-        try {
-            $article->save(false);
-            $articleId = (int)$article->id;
-
-            ArticleImage::deleteAll(['article_id' => $articleId]);
-            foreach ($imageIds as $index => $imageId) {
-                $link = new ArticleImage([
-                    'article_id' => $articleId,
-                    'image_id' => (int)$imageId,
-                    'sort_order' => (int)$index,
-                ]);
-                $link->save(false);
+        foreach ($page->getContainers()->all() as $container) {
+            if ($container->type === Container::TYPE_BLOG) {
+                return $container;
             }
-
-            $fileIds = MediaUsageService::imageFileIds($imageIds);
-            $origins = [];
-            foreach ($fileIds as $fileId) {
-                $origins[$fileId] = MediaUsage::ORIGIN_GALLERY_IMAGE;
-            }
-            $userId = (int)Yii::$app->user->id;
-            $usageErrors = [];
-
-            if ($status === Article::STATUS_PUBLISHED) {
-                MediaUsageService::publishTarget(
-                    MediaUsage::TARGET_ARTICLE,
-                    $articleId,
-                    $fileIds,
-                    $origins,
-                    MediaUsageService::targetLabel(MediaUsage::TARGET_ARTICLE, $articleId),
-                    $userId,
-                    $usageErrors,
-                );
-            } else {
-                if ($wasPublished) {
-                    MediaUsageService::withdrawTarget(MediaUsage::TARGET_ARTICLE, $articleId, $userId);
-                }
-                $reserveErrors = [];
-                MediaUsageService::reserveTarget(
-                    MediaUsage::TARGET_ARTICLE,
-                    $articleId,
-                    $fileIds,
-                    $origins,
-                    null,
-                    MediaUsageService::targetLabel(MediaUsage::TARGET_ARTICLE, $articleId),
-                    $userId,
-                    $reserveErrors,
-                );
-                // A photo already consumed on this article stays historical
-                // and is not reservable again; the draft may still keep the
-                // reference until the editor replaces it before publishing.
-                if (!$wasPublished && !empty($reserveErrors)) {
-                    $usageErrors = $reserveErrors;
-                }
-            }
-
-            if (!empty($usageErrors)) {
-                $transaction->rollBack();
-                return $usageErrors;
-            }
-
-            $transaction->commit();
-        } catch (\Throwable $e) {
-            if ($transaction->isActive) {
-                $transaction->rollBack();
-            }
-            throw $e;
         }
 
-        return [];
+        return null;
     }
 
-    public static function deleteArticle(Article $article): void
+    public static function presentationForPost(Post $post): PostPresentation
     {
-        $transaction = Yii::$app->db->beginTransaction();
-        try {
-            $articleId = (int)$article->id;
-            MediaUsageService::withdrawTarget(MediaUsage::TARGET_ARTICLE, $articleId);
-            ArticleImage::deleteAll(['article_id' => $articleId]);
-            $article->delete();
-            $transaction->commit();
-        } catch (\Throwable $e) {
-            if ($transaction->isActive) {
-                $transaction->rollBack();
-            }
-            throw $e;
-        }
+        return PostPresentation::findOne(['post_id' => (int)$post->id])
+            ?? PostPresentation::defaultsFor($post);
     }
 
     /**
-     * @return int[]
+     * Save the Vitrine Journal settings of a post.
+     *
+     * @param array<string, mixed> $data
+     * @return string[] Validation errors
      */
-    public static function galleryImageIds(int $articleId): array
+    public static function savePresentation(Post $post, array $data): array
     {
-        if ($articleId <= 0) {
-            return [];
+        $postId = (int)$post->id;
+        $presentation = PostPresentation::findOne(['post_id' => $postId])
+            ?? new PostPresentation(['post_id' => $postId]);
+
+        $category = trim((string)($data['category'] ?? ''));
+        if ($category !== '' && !array_key_exists($category, PostPresentation::CATEGORIES)) {
+            return ['Catégorie inconnue.'];
         }
 
-        return array_map('intval', ArticleImage::find()
-            ->select('image_id')
-            ->where(['article_id' => $articleId])
-            ->orderBy(['sort_order' => SORT_ASC, 'id' => SORT_ASC])
-            ->column());
+        $imageIds = array_values(array_unique(array_map('intval', array_map(
+            static fn(File $file): int => (int)$file->id,
+            self::postImages($post)
+        ))));
+        $coverId = (int)($data['cover_file_id'] ?? 0);
+        if ($coverId > 0 && !in_array($coverId, $imageIds, true)) {
+            $coverId = 0;
+        }
+        $showOtherImages = (int)($data['show_other_images'] ?? 0) === 1
+            && $coverId > 0
+            && count($imageIds) > 1
+            ? 1
+            : 0;
+
+        $slug = strtolower(trim((string)($data['slug'] ?? '')));
+        if ($slug === '') {
+            $slug = PostPresentation::uniqueSlug(self::articleTitle($post), $postId);
+        } elseif (!preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)*$/', $slug)) {
+            return ['L’identifiant ne peut contenir que des minuscules, des chiffres et des tirets.'];
+        }
+
+        $presentation->cover_file_id = $coverId > 0 ? $coverId : null;
+        $presentation->show_other_images = $showOtherImages;
+        $presentation->category = $category === '' ? null : $category;
+        $presentation->presentation = PostPresentation::normalizePresentation($data['presentation'] ?? PostPresentation::DEFAULT_PRESENTATION);
+        $presentation->text_side = GalleryPresentation::normalizeTextSide($data['text_side'] ?? null);
+        $presentation->text_width = GalleryPresentation::normalizeTextWidth($data['text_width'] ?? null);
+        $presentation->setPresentationOptionsArray((array)($data['presentation_options'] ?? []));
+        $presentation->featured_image_width = PostPresentation::normalizeFeaturedImageWidth(
+            $data['featured_image_width'] ?? PostPresentation::DEFAULT_FEATURED_IMAGE_WIDTH
+        );
+        $presentation->slug = $slug;
+
+        if (!$presentation->validate()) {
+            return array_values($presentation->getFirstErrors());
+        }
+
+        $presentation->save(false);
+        self::flushEntriesCache();
+
+        return [];
     }
 }

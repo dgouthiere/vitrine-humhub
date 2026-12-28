@@ -7,8 +7,10 @@ use humhub\modules\vitrine\components\GalleryPresentation;
 /* @var $selectId string */
 /* @var $presentationOptions array<string, mixed>|string|null */
 /* @var $currentMode string */
+/* @var $namePrefix string|null */
 
 $idPrefix = preg_replace('/[^A-Za-z0-9_-]/', '-', (string)$idPrefix);
+$namePrefix = (string)($namePrefix ?? 'presentation_options');
 $options = GalleryPresentation::normalizePresentationOptions($presentationOptions ?? []);
 $currentMode = (string)$currentMode;
 $showStory = $currentMode === 'story';
@@ -25,7 +27,7 @@ $wrapperVisible = $showStory || $showViewer;
         <div class="row g-3">
             <div class="col-md-5">
                 <label class="form-label" for="<?= Html::encode($idPrefix) ?>-story-format">Cadrage du récit</label>
-                <select class="form-select" id="<?= Html::encode($idPrefix) ?>-story-format" name="presentation_options[story_format]">
+                <select class="form-select" id="<?= Html::encode($idPrefix) ?>-story-format" name="<?= Html::encode($namePrefix) ?>[story_format]">
                     <?php foreach (GalleryPresentation::STORY_FORMATS as $formatKey => $formatLabel): ?>
                         <option value="<?= Html::encode($formatKey) ?>" <?= $options['story_format'] === $formatKey ? 'selected' : '' ?>>
                             <?= Html::encode($formatLabel) ?>
@@ -35,7 +37,7 @@ $wrapperVisible = $showStory || $showViewer;
             </div>
             <div class="col-md-4">
                 <label class="form-label" for="<?= Html::encode($idPrefix) ?>-show-captions">Légendes sous les photos</label>
-                <select class="form-select" id="<?= Html::encode($idPrefix) ?>-show-captions" name="presentation_options[show_captions]">
+                <select class="form-select" id="<?= Html::encode($idPrefix) ?>-show-captions" name="<?= Html::encode($namePrefix) ?>[show_captions]">
                     <option value="1" <?= (int)$options['show_captions'] === 1 ? 'selected' : '' ?>>Affichées (titre + auteur)</option>
                     <option value="0" <?= (int)$options['show_captions'] === 0 ? 'selected' : '' ?>>Masquées</option>
                 </select>
@@ -49,7 +51,7 @@ $wrapperVisible = $showStory || $showViewer;
         <div class="row g-3">
             <div class="col-md-5">
                 <label class="form-label" for="<?= Html::encode($idPrefix) ?>-viewer-delay">Défilement automatique</label>
-                <select class="form-select" id="<?= Html::encode($idPrefix) ?>-viewer-delay" name="presentation_options[viewer_delay]">
+                <select class="form-select" id="<?= Html::encode($idPrefix) ?>-viewer-delay" name="<?= Html::encode($namePrefix) ?>[viewer_delay]">
                     <?php foreach (GalleryPresentation::VIEWER_DELAYS as $delayValue => $delayLabel): ?>
                         <option value="<?= (int)$delayValue ?>" <?= (int)$options['viewer_delay'] === (int)$delayValue ? 'selected' : '' ?>>
                             <?= Html::encode($delayLabel) ?>

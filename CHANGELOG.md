@@ -4,6 +4,17 @@ Toutes les évolutions notables du module Vitrine sont consignées dans ce fichi
 
 ## [Non publié]
 
+### Journal, événements et constructeur
+- Journal alimenté en direct par les posts du fil HumHub tagués **Article Vitrine** par un administrateur ; tag réservé aux admins, post publié et de visibilité publique requis.
+- Case **Article Vitrine** dans le formulaire d’édition d’un post (admin), appliquée immédiatement avec confirmation ; badge discret et lien vers le constructeur sur les posts tagués dans le fil.
+- Suppression des écrans admin d’édition directe des articles (`vitrine_article` conservé en archive) ; textes et photos gérés dans le fil, mise en page réglée dans le constructeur Journal avec aperçu live.
+- Constructeur Événements : historique replié (événements publiés/annulés visibles), candidats à venir triés par date, réservation cochée jusqu’à la publication, retrait/republication, panneaux Voir/Modifier et ouverture dans le Calendrier.
+- Constructeur Journal : lignes dépliables, illustration et autres photos jointes, catégorie, slug, largeur « À la une », aperçu live, ouverture dans le fil et retrait AJAX du tag.
+- `PageChangeService` : détection des modifications non publiées (page, conteneurs, événements, photos, séries membres) et date du plus ancien changement sur les listes et formulaires admin.
+- Auto-refresh du constructeur Événements (polling 30 s onglet visible, focus/visibilitychange) via `container-status`.
+- Alignement des champs Présentation/commentaire partagé et curseur « Largeur de la colonne texte » ; correction du mode Texte + images (grille adaptative qui remplit la colonne média).
+- Libellés simplifiés (aide du constructeur Journal/Agenda, « Ouvrir dans le Calendrier », « Voir/Modifier », suppression des liens Aperçu/Voir sur la liste des pages, position du texte « À gauche »/« À droite »).
+
 ### Qualité — Lot 1
 - Correction des chaînes françaises mal encodées dans `resources/js/vitrine.js` (accents, ponctuation, messages de statut).
 - Suppression de code mort : ancien sélecteur de photos de série (`_series_photo_picker.php`, styles et JS associés) et anciens styles/JS de sélecteur d’apparence devenus inutilisés.

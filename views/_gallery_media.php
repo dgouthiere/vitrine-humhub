@@ -10,6 +10,7 @@ use humhub\modules\vitrine\components\GalleryPresentation;
 /* @var $textSide string */
 /* @var $textWidth int */
 /* @var $textBody string|null */
+/* @var $textBodyHtml string|null */
 /* @var $presentationOptions array<string, mixed>|string|null */
 /* @var $vellumDurationMs int */
 /* @var $emptyText string */
@@ -22,6 +23,7 @@ $intro = trim((string)($intro ?? ''));
 $textSide = GalleryPresentation::normalizeTextSide($textSide ?? GalleryPresentation::DEFAULT_TEXT_SIDE);
 $textWidth = GalleryPresentation::normalizeTextWidth($textWidth ?? GalleryPresentation::DEFAULT_TEXT_WIDTH);
 $textBody = $textBody ?? null;
+$textBodyHtml = $textBodyHtml ?? null;
 $presentationOptions = GalleryPresentation::normalizePresentationOptions($presentationOptions ?? []);
 $vellumDurationMs = max(300, min(3000, (int)($vellumDurationMs ?? 1100)));
 $images = is_array($images ?? null) ? $images : [];
@@ -85,16 +87,19 @@ $renderPhoto = static function (array $image, string $extraClass = '', string $e
 };
 
 if ($mode === 'text_image') {
+    $hasRichText = $textBodyHtml !== null && trim((string)$textBodyHtml) !== '';
     $sideText = $textBody !== null ? trim((string)$textBody) : $intro;
-    $hasSideText = $sideText !== '';
+    $hasSideText = $hasRichText || $sideText !== '';
     ?>
     <div
         class="vt-text-image vt-text-image--<?= Html::encode($hasSideText ? $textSide : 'media-only') ?>"
         style="--vt-text-width: <?= (int)$textWidth ?>%;"
     >
         <?php if ($hasSideText): ?>
-            <div class="vt-text-image__text<?= $textBody !== null ? ' vt-article__body' : '' ?>">
-                <?php if ($textBody !== null): ?>
+            <div class="vt-text-image__text<?= ($textBody !== null || $textBodyHtml !== null) ? ' vt-article__body' : '' ?>">
+                <?php if ($hasRichText): ?>
+                    <div class="vt-article__rich"><?= $textBodyHtml ?></div>
+                <?php elseif ($textBody !== null): ?>
                     <?= $this->render('@vitrine/views/blog/_body', ['body' => $textBody]) ?>
                 <?php else: ?>
                     <p><?= nl2br(Html::encode($sideText)) ?></p>

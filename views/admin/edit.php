@@ -8,9 +8,11 @@ use yii\helpers\Url;
 
 /* @var $page Page */
 /* @var $containers Container[] */
+/* @var $changeSummary array{items: array<int, array<string, mixed>>, oldest_at: string|null, has_changes: bool} */
 
 VitrineAsset::register($this);
 $csrf = Html::hiddenInput(Yii::$app->request->csrfParam, Yii::$app->request->csrfToken);
+$changeSummary = is_array($changeSummary ?? null) ? $changeSummary : ['items' => [], 'oldest_at' => null];
 $isNew = $page->isNewRecord;
 $formUrl = $isNew
     ? Url::to(['/vitrine/admin/edit'])
@@ -26,7 +28,6 @@ $statusClass = $status === Page::STATUS_PUBLISHED
             <a class="btn btn-sm btn-light" href="<?= Html::encode(Url::to(['/vitrine/admin/index'])) ?>">← Toutes les pages</a>
         </div>
         <div class="d-flex flex-wrap gap-2">
-            <a class="btn btn-sm btn-light" href="<?= Html::encode(Url::to(['/vitrine/admin/articles'])) ?>">Journal</a>
             <a class="btn btn-sm btn-light" href="<?= Html::encode(Url::to(['/vitrine/config'])) ?>">Réglages</a>
             <a class="btn btn-sm btn-light" href="<?= Html::encode(Url::to(['/vitrine'])) ?>" target="_blank" rel="noopener">Voir la vitrine</a>
         </div>
@@ -50,78 +51,7 @@ $statusClass = $status === Page::STATUS_PUBLISHED
             <form method="post" action="<?= Html::encode($formUrl) ?>">
                 <?= $csrf ?>
 
-                <div class="mb-3">
-                    <label class="form-label" for="vt-page-title">Titre de la page</label>
-                    <input
-                        type="text"
-                        class="form-control"
-                        id="vt-page-title"
-                        name="Page[title]"
-                        value="<?= Html::encode((string)$page->title) ?>"
-                        required
-                    >
-                </div>
-
-                <div class="row g-3">
-                    <div class="col-md-6">
-                        <label class="form-label" for="vt-page-slug">Identifiant dans l’URL (slug)</label>
-                        <input
-                            type="text"
-                            class="form-control"
-                            id="vt-page-slug"
-                            name="Page[slug]"
-                            value="<?= Html::encode((string)$page->slug) ?>"
-                            pattern="[a-z0-9]+(?:-[a-z0-9]+)*"
-                            placeholder="ex. a-propos"
-                        >
-                        <div class="form-text">Laissez vide pour le générer depuis le titre.</div>
-                    </div>
-                    <div class="col-md-6">
-                        <label class="form-label" for="vt-page-menu-label">Libellé dans le menu (optionnel)</label>
-                        <input
-                            type="text"
-                            class="form-control"
-                            id="vt-page-menu-label"
-                            name="Page[menu_label]"
-                            value="<?= Html::encode((string)$page->menu_label) ?>"
-                            placeholder="Par défaut : le titre de la page"
-                        >
-                    </div>
-                </div>
-
-                <div class="mt-3">
-                    <label class="form-label" for="vt-page-meta">Description pour les moteurs de recherche</label>
-                    <textarea class="form-control" id="vt-page-meta" name="Page[meta_description]" rows="2" maxlength="500"><?= Html::encode((string)$page->meta_description) ?></textarea>
-                </div>
-
-                <div class="row g-3 mt-1">
-                    <div class="col-12 d-flex flex-column justify-content-end">
-                        <div class="form-check">
-                            <input type="hidden" name="Page[is_home]" value="0">
-                            <input
-                                class="form-check-input"
-                                type="checkbox"
-                                id="vt-page-home"
-                                name="Page[is_home]"
-                                value="1"
-                                <?= (bool)$page->is_home ? 'checked' : '' ?>
-                            >
-                            <label class="form-check-label" for="vt-page-home">Page d’accueil de la vitrine</label>
-                        </div>
-                        <div class="form-check">
-                            <input type="hidden" name="Page[show_in_menu]" value="0">
-                            <input
-                                class="form-check-input"
-                                type="checkbox"
-                                id="vt-page-menu"
-                                name="Page[show_in_menu]"
-                                value="1"
-                                <?= (bool)$page->show_in_menu ? 'checked' : '' ?>
-                            >
-                            <label class="form-check-label" for="vt-page-menu">Afficher dans le menu du site</label>
-                        </div>
-                    </div>
-                </div>
+                <?= $this->render('_page_form_fields', ['page' => $page]) ?>
 
                 <div class="mt-4 d-flex flex-wrap gap-2">
                     <button type="submit" class="btn btn-primary">Enregistrer la page</button>
@@ -151,19 +81,29 @@ $statusClass = $status === Page::STATUS_PUBLISHED
                             Dernière publication : <?= Html::encode(Yii::$app->formatter->asDatetime($page->published_at, 'short')) ?>
                         </span>
                     <?php endif; ?>
-                    <?php if ($page->isPublished() && $page->hasUnpublishedChanges()): ?>
-                        <div class="text-warning small mt-1">Des modifications ne sont pas encore publiées.</div>
+                    <?php if ($page->isPublished() && !empty($changeSummary['items']) && !empty($changeSummary['oldest_at'])): ?>
+                        <div class="mt-2">
+                            <?= $this->render('_unpublished_changes', [
+                                'summary' => $changeSummary,
+                                'hint' => 'Vérifiez l’aperçu du brouillon, enregistrez les conteneurs concernés si nécessaire, puis republiez la page.',
+                            ]) ?>
+                        </div>
                     <?php endif; ?>
                 </div>
-                <form
-                    method="post"
-                    action="<?= Html::encode(Url::to(['/vitrine/admin/publish', 'id' => $page->id])) ?>"
-                >
-                    <?= $csrf ?>
-                    <button type="submit" class="btn btn-primary">
-                        <?= $page->isPublished() ? 'Republier la page' : 'Publier la page' ?>
-                    </button>
-                </form>
+                <div class="text-end">
+                    <form
+                        method="post"
+                        action="<?= Html::encode(Url::to(['/vitrine/admin/publish', 'id' => $page->id])) ?>"
+                    >
+                        <?= $csrf ?>
+                        <button type="submit" class="btn btn-primary">
+                            <?= $page->isPublished() ? 'Republier la page' : 'Publier la page' ?>
+                        </button>
+                    </form>
+                    <?php if ($page->isPublished() && !empty($changeSummary['items'])): ?>
+                        <div class="small vt-unpublished-date mt-1">Modifications en attente de publication</div>
+                    <?php endif; ?>
+                </div>
             </div>
         </div>
 
@@ -186,7 +126,7 @@ $statusClass = $status === Page::STATUS_PUBLISHED
                                 </div>
                             </div>
                             <div class="vt-container-item__actions">
-                                <a class="btn btn-sm btn-light" href="<?= Html::encode(Url::to(['/vitrine/admin/container', 'id' => $container->id])) ?>">Modifier</a>
+                                <a class="btn btn-sm btn-light" href="<?= Html::encode(Url::to(['/vitrine/admin/container', 'id' => $container->id])) ?>">Voir/Modifier</a>
 
                                 <?php if ($index > 0): ?>
                                     <form method="post" action="<?= Html::encode(Url::to(['/vitrine/admin/move-container', 'id' => $container->id])) ?>">

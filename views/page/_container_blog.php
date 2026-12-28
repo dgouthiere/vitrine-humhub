@@ -2,7 +2,7 @@
 
 use humhub\helpers\Html;
 use humhub\modules\vitrine\components\VitrineAccess;
-use humhub\modules\vitrine\models\Article;
+use humhub\modules\vitrine\models\PostPresentation;
 use yii\helpers\Url;
 
 /* @var $container array<string, mixed> */
@@ -105,7 +105,7 @@ $totalPages = max(1, (int)($pagination['pages'] ?? 1));
             $featuredCategory = trim((string)($featured['category_label'] ?? ''));
             $featuredDate = trim((string)($featured['date_label'] ?? ''));
             $featuredDateIso = trim((string)($featured['date_iso'] ?? ''));
-            $featuredWidth = Article::normalizeFeaturedImageWidth($featured['featured_image_width'] ?? Article::DEFAULT_FEATURED_IMAGE_WIDTH);
+            $featuredWidth = PostPresentation::normalizeFeaturedImageWidth($featured['featured_image_width'] ?? PostPresentation::DEFAULT_FEATURED_IMAGE_WIDTH);
             ?>
             <article
                 class="vt-blog-featured<?= $cover === null ? ' vt-blog-featured--no-cover' : '' ?>"

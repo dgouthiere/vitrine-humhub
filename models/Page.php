@@ -126,7 +126,7 @@ class Page extends ActiveRecord
             return true;
         }
 
-        return strtotime((string)$this->updated_at) > strtotime((string)$this->published_at);
+        return \humhub\modules\vitrine\components\PageChangeService::hasUnpublishedChanges($this);
     }
 
     public function getStatus(): string

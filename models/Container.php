@@ -126,9 +126,7 @@ class Container extends ActiveRecord
 
         if ($this->type === self::TYPE_BLOG) {
             $title = trim((string)($content['title'] ?? ''));
-            $count = (int)\humhub\modules\vitrine\models\Article::find()
-                ->where(['status' => \humhub\modules\vitrine\models\Article::STATUS_PUBLISHED])
-                ->count();
+            $count = \humhub\modules\vitrine\components\BlogService::publishedCount();
             $detail = $count . ' article' . ($count > 1 ? 's' : '') . ' publié' . ($count > 1 ? 's' : '');
 
             return ($title !== '' ? $title . ' — ' : '') . 'Journal (' . $detail . ')';

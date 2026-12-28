@@ -320,8 +320,8 @@ class GalleryPresentation
     public static function textSideOptions(): array
     {
         return [
-            'left' => 'Texte à gauche',
-            'right' => 'Texte à droite',
+            'left' => 'À gauche',
+            'right' => 'À droite',
         ];
     }
 

@@ -4,6 +4,8 @@ namespace humhub\modules\vitrine\controllers;
 
 use humhub\components\Controller;
 use humhub\modules\admin\permissions\ManageSettings;
+use humhub\modules\gallery_plus\components\ImageVariant;
+use humhub\modules\post\models\Post;
 use humhub\modules\vitrine\components\BlogService;
 use humhub\modules\vitrine\components\CalendarEventService;
 use humhub\modules\vitrine\components\EventTagService;
@@ -12,12 +14,17 @@ use humhub\modules\vitrine\components\GalleryPresentation;
 use humhub\modules\vitrine\components\MediaUsageService;
 use humhub\modules\vitrine\components\MemberService;
 use humhub\modules\vitrine\components\PageBuilder;
-use humhub\modules\vitrine\models\Article;
+use humhub\modules\vitrine\components\PageChangeService;
+use humhub\modules\vitrine\components\PostTagRenderer;
+use humhub\modules\vitrine\components\PostTagService;
 use humhub\modules\vitrine\models\Container;
+use humhub\modules\vitrine\models\EventPoster;
+use humhub\modules\vitrine\models\EventPublication;
 use humhub\modules\vitrine\models\MediaUsage;
 use humhub\modules\vitrine\models\MemberProfile;
 use humhub\modules\vitrine\models\MemberSeries;
 use humhub\modules\vitrine\models\Page;
+use humhub\modules\vitrine\models\PostPresentation;
 use humhub\modules\user\models\User;
 use Yii;
 use yii\helpers\Inflector;
@@ -47,8 +54,14 @@ class AdminController extends Controller
             ->orderBy(['sort_order' => SORT_ASC, 'id' => SORT_ASC])
             ->all();
 
+        $pageChanges = [];
+        foreach ($pages as $page) {
+            $pageChanges[(int)$page->id] = PageChangeService::pageChanges($page);
+        }
+
         return $this->render('index', [
             'pages' => $pages,
+            'pageChanges' => $pageChanges,
         ]);
     }
 
@@ -144,6 +157,9 @@ class AdminController extends Controller
         return $this->render('edit', [
             'page' => $page,
             'containers' => $containers,
+            'changeSummary' => $page->isNewRecord
+                ? ['items' => [], 'oldest_at' => null, 'has_changes' => false]
+                : PageChangeService::pageChanges($page),
         ]);
     }
 
@@ -178,6 +194,41 @@ class AdminController extends Controller
         return $this->redirect(Url::to(['/vitrine/admin/container', 'id' => $container->id]));
     }
 
+    public function actionEventPreview($id)
+    {
+        Yii::$app->response->format = Response::FORMAT_JSON;
+
+        if (!Yii::$app->request->isPost) {
+            return ['success' => false, 'message' => 'Méthode non autorisée.'];
+        }
+
+        $eventId = (int)$id;
+        $options = (array)Yii::$app->request->post('event_presentation_options', []);
+        $state = [
+            'presentation' => (string)Yii::$app->request->post('presentation', EventPoster::PRESENTATION_CLASSIC),
+            'text_side' => (string)Yii::$app->request->post('text_side', GalleryPresentation::DEFAULT_TEXT_SIDE),
+            'text_width' => (int)Yii::$app->request->post('text_width', GalleryPresentation::DEFAULT_TEXT_WIDTH),
+            'position' => (string)Yii::$app->request->post('position', EventPoster::POSITION_LEFT),
+            'presentation_options' => is_array($options[$eventId] ?? null) ? $options[$eventId] : [],
+            'illustration_file_id' => (int)Yii::$app->request->post('illustration_file_id', 0),
+            'show_gallery' => (int)Yii::$app->request->post('show_gallery', 0) === 1,
+            'show_files' => (int)Yii::$app->request->post('show_files', 0) === 1,
+        ];
+
+        $event = CalendarEventService::previewEvent($eventId, $state);
+        if ($event === null) {
+            return ['success' => false, 'message' => 'Événement introuvable.'];
+        }
+
+        $html = $this->renderPartial('@vitrine/views/_event_item', [
+            'event' => $event,
+            'showLink' => (int)Yii::$app->request->post('show_link', 0) === 1,
+            'previewOnly' => true,
+        ]);
+
+        return ['success' => true, 'html' => $html];
+    }
+
     public function actionContainer($id)
     {
         $container = Container::findOne((int)$id);
@@ -192,8 +243,23 @@ class AdminController extends Controller
             throw new NotFoundHttpException('Page introuvable.');
         }
 
+        $post = Yii::$app->request->post();
+        if (Yii::$app->request->isPost
+            && $container->type === Container::TYPE_EVENTS) {
+            // Published events stay selected through hidden inputs; the
+            // dedicated remove/restore buttons update the draft selection.
+            $requested = GalleryPhotoService::sanitizeIds((array)($post['event_ids'] ?? []));
+            $keptPublished = GalleryPhotoService::sanitizeIds((array)($post['event_published_ids'] ?? []));
+            $restored = GalleryPhotoService::sanitizeIds((array)($post['event_restore'] ?? []));
+            $removed = GalleryPhotoService::sanitizeIds((array)($post['event_remove'] ?? []));
+            $post['event_ids'] = array_values(array_diff(
+                array_values(array_unique(array_merge($requested, $keptPublished, $restored))),
+                $removed
+            ));
+        }
+
         if (Yii::$app->request->isPost) {
-            $data = $this->containerDataFromPost($container->type, Yii::$app->request->post());
+            $data = $this->containerDataFromPost($container->type, $post);
             $validationErrors = $this->validateContainerData($page, $container, $data);
 
             if (empty($validationErrors)) {
@@ -212,7 +278,11 @@ class AdminController extends Controller
                             (array)Yii::$app->request->post('event_illustrations', []),
                             (array)Yii::$app->request->post('event_poster_positions', []),
                             (array)Yii::$app->request->post('event_show_gallery', []),
-                            (array)Yii::$app->request->post('event_show_files', [])
+                            (array)Yii::$app->request->post('event_show_files', []),
+                            (array)Yii::$app->request->post('event_presentations', []),
+                            (array)Yii::$app->request->post('event_text_sides', []),
+                            (array)Yii::$app->request->post('event_text_widths', []),
+                            (array)Yii::$app->request->post('event_presentation_options', [])
                         );
                         EventTagService::reserveContainer(
                             (int)$page->id,
@@ -223,6 +293,18 @@ class AdminController extends Controller
                         );
                     } elseif ($container->type === Container::TYPE_GALLERY) {
                         $this->reservePageGalleryImages($page, $reserveErrors);
+                    } elseif ($container->type === Container::TYPE_BLOG) {
+                        $metaRows = (array)($post['post_meta'] ?? []);
+                        foreach ($metaRows as $postId => $meta) {
+                            $postModel = Post::findOne((int)$postId);
+                            if ($postModel === null || !PostTagService::isTagged((int)$postId) || !is_array($meta)) {
+                                continue;
+                            }
+                            $presentationErrors = BlogService::savePresentation($postModel, $meta);
+                            if (!empty($presentationErrors)) {
+                                throw new \RuntimeException($presentationErrors[0]);
+                            }
+                        }
                     }
 
                     if (!empty($reserveErrors)) {
@@ -269,16 +351,82 @@ class AdminController extends Controller
         $images = $container->type === Container::TYPE_GALLERY
             ? GalleryPhotoService::composerEntriesForTarget(MediaUsage::TARGET_PAGE, (int)$page->id)
             : [];
-        $eventPosters = $container->type === Container::TYPE_EVENTS
-            ? CalendarEventService::posterMap()
-            : [];
+        $eventPosters = [];
+        $eventHistory = [];
+        $eventCandidates = [];
         $selectedEventIds = [];
+        $blogArticles = [];
+        $blogCounts = ['published' => 0, 'draft' => 0];
+        $containerChangeSummary = [
+            'items' => [],
+            'oldest_at' => null,
+            'has_changes' => false,
+            'event_changes' => [],
+            'event_count' => 0,
+        ];
+
         if ($container->type === Container::TYPE_EVENTS) {
+            $eventPosters = CalendarEventService::posterMap();
             if (array_key_exists('event_ids', $content)) {
                 $selectedEventIds = GalleryPhotoService::sanitizeIds($content['event_ids']);
             } else {
                 $selectedEventIds = array_map('intval', array_keys($eventPosters));
             }
+
+            $eventHistory = CalendarEventService::publishedHistory((int)$container->id, $selectedEventIds);
+            $containerChangeSummary = PageChangeService::containerChangeSummary($page, (int)$container->id);
+            $publishedRoots = array_map(
+                static fn(array $item): int => (int)($item['root_event_id'] ?? 0),
+                $eventHistory
+            );
+
+            $candidates = CalendarEventService::upcoming([
+                'limit' => 200,
+                'days' => max(1, min(730, (int)($content['days'] ?? 365))),
+                'show_cancelled' => !empty($content['show_cancelled']) ? 1 : 0,
+            ], true);
+            $reservedIds = array_map('intval', EventPublication::find()
+                ->select('event_id')
+                ->where([
+                    'container_id' => (int)$container->id,
+                    'state' => EventPublication::STATE_RESERVED,
+                ])
+                ->column());
+
+            foreach ($candidates as $candidate) {
+                $rootId = (int)($candidate['root_event_id'] ?? $candidate['event_id'] ?? 0);
+                if ($rootId <= 0 || in_array($rootId, $publishedRoots, true)) {
+                    continue;
+                }
+                $candidate['reserved'] = in_array($rootId, $reservedIds, true);
+                $eventCandidates[] = $candidate;
+            }
+            // Next upcoming event first so the most urgent one is on top.
+            usort($eventCandidates, static function (array $a, array $b): int {
+                return strcmp((string)($a['start'] ?? ''), (string)($b['start'] ?? ''));
+            });
+        } elseif ($container->type === Container::TYPE_BLOG) {
+            $blogArticles = BlogService::adminTaggedArticles();
+            foreach ($blogArticles as &$blogRow) {
+                $postModel = $blogRow['post'];
+                $presModel = $blogRow['presentation'];
+                $images = [];
+                foreach (BlogService::postImages($postModel) as $file) {
+                    $imageTitle = trim((string)$file->title);
+                    if ($imageTitle === '') {
+                        $imageTitle = (string)$file->file_name;
+                    }
+                    $images[] = [
+                        'id' => (int)$file->id,
+                        'title' => $imageTitle,
+                        'thumb' => BlogService::postFileUrl((int)$file->id, ImageVariant::WIDTH_THUMB),
+                    ];
+                }
+                $blogRow['images'] = $images;
+                $blogRow['preview'] = BlogService::presentArticle($postModel, true, $presModel);
+            }
+            unset($blogRow);
+            $blogCounts = ['published' => BlogService::publishedCount()];
         }
 
         return $this->render('container', [
@@ -287,10 +435,81 @@ class AdminController extends Controller
             'settings' => $container->getSettings(),
             'content' => $content,
             'images' => $images,
+            'blogArticles' => $blogArticles,
+            'blogCounts' => $blogCounts,
             'eventPosters' => $eventPosters,
+            'eventHistory' => $eventHistory,
+            'eventCandidates' => $eventCandidates,
+            'containerChangeSummary' => $containerChangeSummary,
             'selectedEventIds' => $selectedEventIds,
             'selectedIds' => GalleryPhotoService::sanitizeIds($content['image_ids'] ?? []),
         ]);
+    }
+
+    /**
+     * Live status of the published events of one events container, polled by
+     * the already opened builder so Calendar changes show up without saving.
+     */
+    public function actionContainerStatus($id)
+    {
+        Yii::$app->response->format = Response::FORMAT_JSON;
+
+        $container = Container::findOne((int)$id);
+        if ($container === null || $container->page === null || $container->type !== Container::TYPE_EVENTS) {
+            return ['success' => false];
+        }
+
+        $page = $container->page;
+        $content = $container->getContent();
+        $selectedEventIds = GalleryPhotoService::sanitizeIds($content['event_ids'] ?? []);
+        $history = CalendarEventService::publishedHistory((int)$container->id, $selectedEventIds);
+        $eventPosters = CalendarEventService::posterMap();
+        $summary = PageChangeService::containerChangeSummary($page, (int)$container->id);
+        $eventChanges = (array)($summary['event_changes'] ?? []);
+
+        $events = [];
+        foreach ($history as $event) {
+            $rootId = (int)($event['root_event_id'] ?? $event['event_id'] ?? 0);
+            $eventId = (int)($event['event_id'] ?? $rootId);
+            $posterEntry = $eventPosters[$eventId] ?? $eventPosters[$rootId] ?? null;
+            $pendingRemoval = !empty($event['pending_removal'])
+                || empty($event['tagged'])
+                || !empty($event['missing']);
+            $changedAt = $pendingRemoval ? null : ($eventChanges[$rootId] ?? null);
+            $dateLabels = CalendarEventService::historyDateLabels($event);
+            $rowClass = 'vt-event-history-row'
+                . ($pendingRemoval ? ' vt-event-history-row--removing' : '')
+                . (!$pendingRemoval && $changedAt !== null ? ' vt-event-history-row--changed' : '');
+            $title = trim((string)($event['title'] ?? ''));
+            if ($title === '') {
+                $title = 'Événement #' . $rootId;
+            }
+
+            $events[] = [
+                'event_id' => $rootId,
+                'title' => $title,
+                'date_line' => CalendarEventService::historyDateLine($event),
+                'dates' => trim(implode(' · ', array_filter([$dateLabels['created'], $dateLabels['updated']]))),
+                'changed' => $changedAt !== null,
+                'changed_at' => (string)($changedAt ?? ''),
+                'pending_removal' => $pendingRemoval,
+                'badges' => CalendarEventService::historyBadges(
+                    $event,
+                    $pendingRemoval,
+                    $changedAt
+                ),
+                'thumb' => CalendarEventService::historyThumb(
+                    $event,
+                    is_array($posterEntry) ? $posterEntry : null
+                ),
+                'row_class' => $rowClass,
+            ];
+        }
+
+        return [
+            'success' => true,
+            'events' => $events,
+        ];
     }
 
     private function validateContainerData(Page $page, Container $container, array $data): array
@@ -514,129 +733,67 @@ class AdminController extends Controller
         return $page;
     }
 
-    public function actionArticles()
+    public function actionPostPreview($id)
     {
-        $articles = Article::find()
-            ->orderBy(['updated_at' => SORT_DESC, 'id' => SORT_DESC])
-            ->all();
+        Yii::$app->response->format = Response::FORMAT_JSON;
 
-        return $this->render('articles', [
-            'articles' => $articles,
-            'blogPage' => BlogService::blogPage(),
+        $post = Post::findOne((int)$id);
+        if ($post === null || !PostTagService::isTagged((int)$post->id)) {
+            return ['success' => false, 'message' => 'Article introuvable.'];
+        }
+
+        $posted = Yii::$app->request->post();
+        $meta = $posted['post_meta'][(int)$post->id] ?? $posted;
+        if (!is_array($meta)) {
+            $meta = [];
+        }
+
+        $presentation = new PostPresentation(['post_id' => (int)$post->id]);
+        $coverId = (int)($meta['cover_file_id'] ?? 0);
+        $presentation->cover_file_id = $coverId > 0 ? $coverId : null;
+        $presentation->show_other_images = (int)($meta['show_other_images'] ?? 0) === 1 ? 1 : 0;
+        $category = trim((string)($meta['category'] ?? ''));
+        $presentation->category = $category !== '' ? $category : null;
+        $presentation->presentation = PostPresentation::normalizePresentation($meta['presentation'] ?? '');
+        $presentation->text_side = GalleryPresentation::normalizeTextSide($meta['text_side'] ?? null);
+        $presentation->text_width = GalleryPresentation::normalizeTextWidth($meta['text_width'] ?? null);
+        $presentation->setPresentationOptionsArray((array)($meta['presentation_options'] ?? []));
+        $presentation->featured_image_width = PostPresentation::normalizeFeaturedImageWidth(
+            $meta['featured_image_width'] ?? null
+        );
+        $presentation->slug = trim((string)($meta['slug'] ?? '')) ?: 'preview';
+
+        $articleData = BlogService::presentArticle($post, true, $presentation);
+        $html = $this->renderPartial('@vitrine/views/article/_content', [
+            'article' => $articleData,
+            'previewOnly' => true,
         ]);
+
+        return ['success' => true, 'html' => $html];
     }
 
-    public function actionArticle($id = null)
-    {
-        if ($id === null) {
-            $article = new Article([
-                'status' => Article::STATUS_DRAFT,
-                'presentation' => Article::DEFAULT_PRESENTATION,
-                'presentation_options' => GalleryPresentation::encodePresentationOptions([]),
-                'text_side' => GalleryPresentation::DEFAULT_TEXT_SIDE,
-                'text_width' => GalleryPresentation::DEFAULT_TEXT_WIDTH,
-                'featured_image_width' => Article::DEFAULT_FEATURED_IMAGE_WIDTH,
-                'show_excerpt' => 0,
-            ]);
-            $publishedDateInput = date('Y-m-d');
-        } else {
-            $article = Article::findOne((int)$id);
-            if ($article === null) {
-                throw new NotFoundHttpException('Article introuvable.');
-            }
-            $publishedDateInput = $article->published_at
-                ? date('Y-m-d', strtotime((string)$article->published_at))
-                : date('Y-m-d');
-        }
-
-        $selectedIds = BlogService::galleryImageIds((int)$article->id);
-        $coverId = (int)$article->cover_image_id;
-        if ($coverId > 0 && !in_array($coverId, $selectedIds, true)) {
-            // Previously the cover was stored outside the article series.
-            array_unshift($selectedIds, $coverId);
-        }
-
-        if (Yii::$app->request->isPost) {
-            $posted = [
-                'title' => (string)Yii::$app->request->post('title', ''),
-                'slug' => (string)Yii::$app->request->post('slug', ''),
-                'category' => (string)Yii::$app->request->post('category', ''),
-                'excerpt' => (string)Yii::$app->request->post('excerpt', ''),
-                'body' => (string)Yii::$app->request->post('body', ''),
-                'status' => (string)Yii::$app->request->post('status', Article::STATUS_DRAFT),
-                'published_date' => (string)Yii::$app->request->post('published_date', ''),
-                'cover_image_id' => (int)Yii::$app->request->post('cover_image_id', 0),
-                'image_ids' => GalleryPhotoService::sanitizeIds((array)Yii::$app->request->post('image_ids', [])),
-                'presentation' => (string)Yii::$app->request->post('presentation', Article::DEFAULT_PRESENTATION),
-                'presentation_options' => (array)Yii::$app->request->post('presentation_options', []),
-                'text_side' => (string)Yii::$app->request->post('text_side', GalleryPresentation::DEFAULT_TEXT_SIDE),
-                'text_width' => (int)Yii::$app->request->post('text_width', GalleryPresentation::DEFAULT_TEXT_WIDTH),
-                'featured_image_width' => (int)Yii::$app->request->post('featured_image_width', Article::DEFAULT_FEATURED_IMAGE_WIDTH),
-                'show_excerpt' => (int)Yii::$app->request->post('show_excerpt', 0),
-            ];
-            $publishedDateInput = trim($posted['published_date']);
-            $selectedIds = $posted['image_ids'];
-            $coverId = (int)$posted['cover_image_id'];
-
-            try {
-                $errors = BlogService::saveArticle($article, $posted);
-            } catch (\Throwable $e) {
-                Yii::error($e, 'vitrine');
-                $errors = ['Impossible d’enregistrer l’article : ' . $e->getMessage()];
-            }
-
-            if (empty($errors)) {
-                $this->view->success('Article enregistré.');
-
-                return $this->redirect(Url::to(['/vitrine/admin/article', 'id' => $article->id]));
-            }
-
-            $this->view->error($errors[0]);
-            $selectedIds = GalleryPhotoService::sanitizeIds($selectedIds);
-            $coverId = (int)$posted['cover_image_id'];
-            $article->presentation = Article::normalizePresentation($posted['presentation']);
-            $article->presentation_options = GalleryPresentation::encodePresentationOptions($posted['presentation_options']);
-            $article->text_side = GalleryPresentation::normalizeTextSide($posted['text_side']);
-            $article->text_width = GalleryPresentation::normalizeTextWidth($posted['text_width']);
-        } else {
-            $errors = [];
-        }
-
-        if ($coverId > 0 && !in_array($coverId, $selectedIds, true)) {
-            $coverId = 0;
-        }
-
-        return $this->render('article', [
-            'article' => $article,
-            'composerImages' => GalleryPhotoService::composerEntriesForTarget(
-                MediaUsage::TARGET_ARTICLE,
-                (int)$article->id,
-            ),
-            'selectedIds' => $selectedIds,
-            'coverId' => $coverId,
-            'publishedDateInput' => $publishedDateInput,
-            'errors' => $errors,
-        ]);
-    }
-
-    public function actionDeleteArticle($id)
+    public function actionPostTag()
     {
         $this->forcePostRequest();
-        $article = Article::findOne((int)$id);
+        Yii::$app->response->format = Response::FORMAT_JSON;
 
-        if ($article === null) {
-            throw new NotFoundHttpException('Article introuvable.');
+        $post = Post::findOne((int)Yii::$app->request->post('post_id', 0));
+        if ($post === null) {
+            return ['success' => false, 'message' => 'Post introuvable.'];
         }
 
-        try {
-            BlogService::deleteArticle($article);
-            $this->view->success('Article supprimé.');
-        } catch (\Throwable $e) {
-            Yii::error($e, 'vitrine');
-            $this->view->error('Suppression impossible : ' . $e->getMessage());
+        $tagged = (int)Yii::$app->request->post('tagged', 0) === 1;
+        $errors = [];
+        if (!PostTagService::setTagged($post, $tagged, (int)Yii::$app->user->id, $errors)) {
+            return ['success' => false, 'message' => $errors[0] ?? 'Action impossible.'];
         }
 
-        return $this->redirect(Url::to(['/vitrine/admin/articles']));
+        return [
+            'success' => true,
+            'tagged' => PostTagService::isTagged((int)$post->id),
+            'html' => PostTagRenderer::render($post),
+            'editHtml' => PostTagRenderer::renderEditField($post),
+        ];
     }
 
     public function actionMembers()
@@ -655,6 +812,10 @@ class AdminController extends Controller
             ->orderBy(['username' => SORT_ASC])
             ->all();
         $profileUserIds = array_map('intval', MemberProfile::find()->select('user_id')->column());
+        $memberChanges = [];
+        foreach ($publishedItems as $item) {
+            $memberChanges[(int)$item['profile']->id] = PageChangeService::memberChangeSummary($item['profile']);
+        }
 
         return $this->render('members', [
             'pending' => $pending,
@@ -662,6 +823,7 @@ class AdminController extends Controller
             'rejected' => $rejected,
             'users' => $users,
             'profileUserIds' => $profileUserIds,
+            'memberChanges' => $memberChanges,
         ]);
     }
 
@@ -720,6 +882,7 @@ class AdminController extends Controller
             'validationErrors' => $validationErrors,
             'presentations' => $presentations,
             'seriesList' => $profile->getSeries()->with('photos')->all(),
+            'memberChanges' => PageChangeService::memberChangeSummary($profile),
         ]);
     }
 

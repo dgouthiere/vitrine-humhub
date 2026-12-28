@@ -26,6 +26,7 @@ return [
         'vitrine/journal/<slug:[A-Za-z0-9_-]+>' => 'vitrine/article/view',
         'vitrine/media/event-file/<id:\d+>' => 'vitrine/media/event-file',
         'vitrine/media/event-document/<id:\d+>' => 'vitrine/media/event-document',
+        'vitrine/media/post-file/<id:\d+>' => 'vitrine/media/post-file',
         'vitrine/media/portrait/<id:\d+>' => 'vitrine/media/portrait',
         'vitrine/media/<id:\d+>' => 'vitrine/media/index',
     ],

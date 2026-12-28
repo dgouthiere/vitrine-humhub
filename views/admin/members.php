@@ -12,16 +12,17 @@ use yii\helpers\Url;
 /* @var $rejected MemberProfile[] */
 /* @var $users \humhub\modules\user\models\User[] */
 /* @var $profileUserIds int[] */
+/* @var $memberChanges array<int, array{items: array<int, array<string, mixed>>, oldest_at: string|null, has_changes: bool}> */
 
 VitrineAsset::register($this);
 $csrf = Html::hiddenInput(Yii::$app->request->csrfParam, Yii::$app->request->csrfToken);
 $profileUserIds = array_map('intval', (array)$profileUserIds);
+$memberChanges = is_array($memberChanges ?? null) ? $memberChanges : [];
 ?>
 <div class="vt-admin">
     <div class="vt-admin-toolbar">
         <div class="d-flex flex-wrap gap-2 align-items-center">
             <a class="btn btn-sm btn-light" href="<?= Html::encode(Url::to(['/vitrine/admin/index'])) ?>">← Pages de la vitrine</a>
-            <a class="btn btn-sm btn-light" href="<?= Html::encode(Url::to(['/vitrine/admin/articles'])) ?>">Journal</a>
             <a class="btn btn-sm btn-light" href="<?= Html::encode(Url::to(['/vitrine/config'])) ?>">Réglages</a>
             <span class="text-body-secondary small" data-vt-sort-status hidden>Enregistrement de l’ordre…</span>
         </div>
@@ -132,6 +133,14 @@ $profileUserIds = array_map('intval', (array)$profileUserIds);
                                 $seriesCount = count((array)($snapshot['series'] ?? []));
                                 $portraitUrl = GalleryPhotoService::portraitUrl((int)$presentation->portrait_file_id ?: null, 200);
                                 $name = trim((string)($snapshot['first_name'] ?? '') . ' ' . (string)($snapshot['last_name'] ?? ''));
+                                $changeSummary = is_array($memberChanges[(int)$profile->id] ?? null)
+                                    ? $memberChanges[(int)$profile->id]
+                                    : ['items' => [], 'oldest_at' => null];
+                                $oldestChangeAt = trim((string)($changeSummary['oldest_at'] ?? ''));
+                                $changeTitles = implode(' ; ', array_map(
+                                    static fn(array $item): string => (string)($item['label'] ?? ''),
+                                    (array)($changeSummary['items'] ?? [])
+                                ));
                                 ?>
                                 <tr data-vt-member-id="<?= (int)$profile->id ?>">
                                     <td>
@@ -150,7 +159,17 @@ $profileUserIds = array_map('intval', (array)$profileUserIds);
                                         <?php endif; ?>
                                     </td>
                                     <td><?= (int)$seriesCount ?></td>
-                                    <td><?= $presentation->created_at ? Html::encode(Yii::$app->formatter->asDatetime($presentation->created_at, 'short')) : '—' ?></td>
+                                    <td>
+                                        <?= $presentation->created_at ? Html::encode(Yii::$app->formatter->asDatetime($presentation->created_at, 'short')) : '—' ?>
+                                        <?php if ($oldestChangeAt !== ''): ?>
+                                            <div class="mt-1" title="<?= Html::encode($changeTitles) ?>">
+                                                <span class="badge text-bg-warning">Modifications non publiées</span>
+                                                <div class="small vt-unpublished-date">
+                                                    depuis le <?= Html::encode(Yii::$app->formatter->asDatetime($oldestChangeAt, 'short')) ?>
+                                                </div>
+                                            </div>
+                                        <?php endif; ?>
+                                    </td>
                                     <td class="text-end text-nowrap">
                                         <a class="btn btn-sm btn-light" href="<?= Html::encode(Url::to(['/vitrine/admin/member', 'id' => $profile->id])) ?>">Gérer la fiche</a>
                                     </td>

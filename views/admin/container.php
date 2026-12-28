@@ -42,7 +42,13 @@ $formUrl = Url::to(['/vitrine/admin/container', 'id' => $container->id]);
                     'settings' => $settings,
                     'content' => $content,
                     'images' => $images,
+                    'blogArticles' => $blogArticles ?? [],
+                    'blogCounts' => $blogCounts ?? [],
                     'eventPosters' => $eventPosters ?? [],
+                    'eventHistory' => $eventHistory ?? [],
+                    'eventCandidates' => $eventCandidates ?? [],
+                    'containerChangeSummary' => $containerChangeSummary ?? [],
+                    'selectedEventIds' => $selectedEventIds ?? [],
                     'selectedIds' => $selectedIds,
                 ]) ?>
             </form>

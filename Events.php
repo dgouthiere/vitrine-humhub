@@ -8,12 +8,14 @@ use humhub\modules\calendar\models\CalendarEntry;
 use humhub\modules\gallery_plus\components\GalleryFilterEvent;
 use humhub\modules\gallery_plus\components\GalleryImageFormEvent;
 use humhub\modules\gallery_plus\models\GalleryImage;
+use humhub\modules\post\models\Post;
 use humhub\modules\space\widgets\Menu;
 use humhub\modules\ui\menu\MenuLink;
 use humhub\modules\user\widgets\AccountTopMenu;
 use humhub\modules\vitrine\components\CandidatePhotoService;
 use humhub\modules\vitrine\components\EventTagService;
 use humhub\modules\vitrine\components\MediaUsageService;
+use humhub\modules\vitrine\components\PostTagRenderer;
 use humhub\modules\vitrine\components\VitrineAccess;
 use humhub\modules\vitrine\Module;
 use humhub\modules\vitrine\widgets\DashboardSpaces;
@@ -89,12 +91,45 @@ class Events
 
     public static function onViewAfterRender($event)
     {
+        $params = is_array($event->params ?? null) ? $event->params : [];
+
+        // Feed posts: append the admin "Article Vitrine" badge to tagged wall entries.
+        if (isset($params['post'])
+            && $params['post'] instanceof Post
+            && isset($params['renderOptions'])
+            && $params['renderOptions'] instanceof \humhub\modules\content\widgets\stream\WallStreamEntryOptions) {
+            \humhub\modules\vitrine\assets\VitrineAsset::register(Yii::$app->view);
+            $event->output .= PostTagRenderer::render($params['post']);
+
+            return;
+        }
+
         $viewFile = (string)($event->viewFile ?? '');
+
+        // Post edit form: insert the admin "Article Vitrine" checkbox inside the form.
+        if (substr($viewFile, -strlen('/post/views/post/edit.php')) === '/post/views/post/edit.php') {
+            $postEditForm = $params['model'] ?? null;
+            if (!$postEditForm instanceof \humhub\modules\post\models\forms\PostEditForm
+                || !$postEditForm->post instanceof Post) {
+                return;
+            }
+
+            $fieldHtml = PostTagRenderer::renderEditField($postEditForm->post);
+            $formEnd = strrpos((string)$event->output, '</form>');
+            if ($fieldHtml === '' || $formEnd === false) {
+                return;
+            }
+
+            \humhub\modules\vitrine\assets\VitrineAsset::register(Yii::$app->view);
+            $event->output = substr($event->output, 0, $formEnd) . $fieldHtml . substr($event->output, $formEnd);
+
+            return;
+        }
+
         if (substr($viewFile, -strlen('/calendar/views/entry/edit-basic.php')) !== '/calendar/views/entry/edit-basic.php') {
             return;
         }
 
-        $params = is_array($event->params ?? null) ? $event->params : [];
         $formModel = $params['calendarEntryForm'] ?? null;
         if (!$formModel instanceof \humhub\modules\calendar\models\forms\CalendarEntryForm) {
             return;

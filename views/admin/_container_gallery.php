@@ -36,8 +36,8 @@ $selectedPresentationDescription = (string)($presentationCatalog[$display]['desc
     </div>
 </div>
 
-<div class="row g-3 mt-1 align-items-start">
-    <div class="col-lg-4">
+<div class="row g-3 mt-1 vt-presentation-row">
+    <div class="col-md-2">
         <label class="form-label" for="vt-gallery-display">Présentation</label>
         <select class="form-select" id="vt-gallery-display" name="display">
             <?php foreach ($presentationCatalog as $modeKey => $modeOption): ?>
@@ -51,8 +51,8 @@ $selectedPresentationDescription = (string)($presentationCatalog[$display]['desc
             <?php endforeach; ?>
         </select>
     </div>
-    <div class="col-lg-8">
-        <div class="form-label d-none d-lg-block" aria-hidden="true">&nbsp;</div>
+    <div class="col-md-10">
+        <div class="form-label d-none d-md-block" aria-hidden="true">&nbsp;</div>
         <div class="vt-presentation-help" data-vt-presentation-help-for="#vt-gallery-display" role="note" aria-live="polite"><?= Html::encode($selectedPresentationDescription) ?></div>
     </div>
 </div>
@@ -86,7 +86,7 @@ $selectedPresentationDescription = (string)($presentationCatalog[$display]['desc
     data-vt-presentation-select="#vt-gallery-display"
     <?= $display === 'text_image' ? '' : 'hidden' ?>
 >
-    <div class="col-md-4">
+    <div class="col-md-2">
         <label class="form-label" for="vt-gallery-text-side">Position du texte</label>
         <select class="form-select" id="vt-gallery-text-side" name="text_side">
             <?php foreach (GalleryPresentation::textSideOptions() as $sideKey => $sideLabel): ?>
@@ -97,23 +97,25 @@ $selectedPresentationDescription = (string)($presentationCatalog[$display]['desc
         </select>
     </div>
     <div class="col-md-5">
-        <label class="form-label" for="vt-gallery-text-width">
-            Largeur de la colonne texte <span data-vt-text-width-output><?= (int)$textWidth ?> %</span>
-        </label>
-        <input
-            type="range"
-            class="form-range"
-            id="vt-gallery-text-width"
-            name="text_width"
-            min="<?= GalleryPresentation::MIN_TEXT_WIDTH ?>"
-            max="<?= GalleryPresentation::MAX_TEXT_WIDTH ?>"
-            step="5"
-            value="<?= (int)$textWidth ?>"
-            data-vt-text-width-input
-        >
+        <div class="vt-range-inline">
+            <label class="form-label" for="vt-gallery-text-width">
+                Largeur de la colonne texte <span data-vt-text-width-output><?= (int)$textWidth ?> %</span>
+            </label>
+            <input
+                type="range"
+                class="form-range"
+                id="vt-gallery-text-width"
+                name="text_width"
+                min="<?= GalleryPresentation::MIN_TEXT_WIDTH ?>"
+                max="<?= GalleryPresentation::MAX_TEXT_WIDTH ?>"
+                step="5"
+                value="<?= (int)$textWidth ?>"
+                data-vt-text-width-input
+            >
+        </div>
     </div>
     <div class="col-md-3 d-flex align-items-end">
-        <div class="form-text mb-2">Utilisé avec la présentation « Texte + images ».</div>
+        <div class="form-text mb-2">S’applique à ce bloc en mode Texte + images ; l’image occupe le reste.</div>
     </div>
 </div>
 

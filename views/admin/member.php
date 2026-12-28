@@ -14,9 +14,11 @@ use yii\helpers\Url;
 /* @var $validationErrors string[] */
 /* @var $presentations MemberPresentation[] */
 /* @var $seriesList MemberSeries[] */
+/* @var $memberChanges array{items: array<int, array<string, mixed>>, oldest_at: string|null, has_changes: bool} */
 
 VitrineAsset::register($this);
 $csrf = Html::hiddenInput(Yii::$app->request->csrfParam, Yii::$app->request->csrfToken);
+$memberChanges = is_array($memberChanges ?? null) ? $memberChanges : ['items' => [], 'oldest_at' => null];
 $status = (int)$profile->status;
 $statusClass = $status === MemberProfile::STATUS_APPROVED
     ? 'text-bg-success'
@@ -63,6 +65,15 @@ $maxSeries = MemberService::maxSeries();
                             <li><?= Html::encode($error) ?></li>
                         <?php endforeach; ?>
                     </ul>
+                </div>
+            <?php endif; ?>
+
+            <?php if (!empty($memberChanges['items']) && !empty($memberChanges['oldest_at']) && $profile->hasPublishedPresentation()): ?>
+                <div class="alert alert-warning">
+                    <?= $this->render('_unpublished_changes', [
+                        'summary' => $memberChanges,
+                        'hint' => 'Ces modifications ne sont pas encore visibles sur la vitrine : validez à nouveau le membre pour les publier.',
+                    ]) ?>
                 </div>
             <?php endif; ?>
 

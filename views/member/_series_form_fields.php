@@ -26,9 +26,9 @@ $idPrefix = preg_replace('/[^A-Za-z0-9_-]/', '-', (string)$idPrefix);
     <input type="text" class="form-control" id="<?= Html::encode($idPrefix) ?>-title" name="title" value="<?= Html::encode((string)$series->title) ?>" maxlength="255" required>
 </div>
 
-<div class="row g-3 mt-1 align-items-start">
-    <div class="col-lg-4">
-        <label class="form-label" for="<?= Html::encode($idPrefix) ?>-display">Présentation de cette série</label>
+<div class="row g-3 mt-1 vt-presentation-row">
+    <div class="col-md-3">
+        <label class="form-label" for="<?= Html::encode($idPrefix) ?>-display">Présentation</label>
         <select class="form-select" id="<?= Html::encode($idPrefix) ?>-display" name="display_mode">
             <?php foreach ($seriesCatalog as $modeKey => $modeOption): ?>
                 <option
@@ -41,8 +41,8 @@ $idPrefix = preg_replace('/[^A-Za-z0-9_-]/', '-', (string)$idPrefix);
             <?php endforeach; ?>
         </select>
     </div>
-    <div class="col-lg-8">
-        <div class="form-label d-none d-lg-block" aria-hidden="true">&nbsp;</div>
+    <div class="col-md-9">
+        <div class="form-label d-none d-md-block" aria-hidden="true">&nbsp;</div>
         <div class="vt-presentation-help" data-vt-presentation-help-for="#<?= Html::encode($idPrefix) ?>-display" role="note" aria-live="polite"><?= Html::encode($selectedPresentationDescription) ?></div>
     </div>
 </div>
@@ -53,7 +53,7 @@ $idPrefix = preg_replace('/[^A-Za-z0-9_-]/', '-', (string)$idPrefix);
     data-vt-presentation-select="#<?= Html::encode($idPrefix) ?>-display"
     <?= $showTextImage ? '' : 'hidden' ?>
 >
-    <div class="col-md-5">
+    <div class="col-md-3">
         <label class="form-label" for="<?= Html::encode($idPrefix) ?>-text-side">Position du texte</label>
         <select class="form-select" id="<?= Html::encode($idPrefix) ?>-text-side" name="text_side">
             <?php foreach (GalleryPresentation::textSideOptions() as $sideKey => $sideLabel): ?>
@@ -64,20 +64,22 @@ $idPrefix = preg_replace('/[^A-Za-z0-9_-]/', '-', (string)$idPrefix);
         </select>
     </div>
     <div class="col-md-7">
-        <label class="form-label" for="<?= Html::encode($idPrefix) ?>-text-width">
-            Largeur de la colonne texte <span data-vt-text-width-output><?= (int)$textWidth ?> %</span>
-        </label>
-        <input
-            type="range"
-            class="form-range"
-            id="<?= Html::encode($idPrefix) ?>-text-width"
-            name="text_width"
-            min="<?= GalleryPresentation::MIN_TEXT_WIDTH ?>"
-            max="<?= GalleryPresentation::MAX_TEXT_WIDTH ?>"
-            step="5"
-            value="<?= (int)$textWidth ?>"
-            data-vt-text-width-input
-        >
+        <div class="vt-range-inline">
+            <label class="form-label" for="<?= Html::encode($idPrefix) ?>-text-width">
+                Largeur de la colonne texte <span data-vt-text-width-output><?= (int)$textWidth ?> %</span>
+            </label>
+            <input
+                type="range"
+                class="form-range"
+                id="<?= Html::encode($idPrefix) ?>-text-width"
+                name="text_width"
+                min="<?= GalleryPresentation::MIN_TEXT_WIDTH ?>"
+                max="<?= GalleryPresentation::MAX_TEXT_WIDTH ?>"
+                step="5"
+                value="<?= (int)$textWidth ?>"
+                data-vt-text-width-input
+            >
+        </div>
     </div>
 </div>
 
