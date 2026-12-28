@@ -22,6 +22,7 @@ Toutes les évolutions notables du module Vitrine sont consignées dans ce fichi
 - Lot T3 : tests de permissions (admin/membre/invité), de la case/badge Article Vitrine réservés aux admins, de l’inéligibilité des brouillons et de la protection `ManageSettings` du contrôleur admin.
 - Lot T4 : recette navigateur documentée (`tests/ACCEPTANCE.md`) — pages publiques, constructeurs, dialogues intégrés, modal source, édition de post et rejeu Pjax.
 - Lot T4 automatisé : harnais Playwright headless dans `tests/e2e/` (desktop + mobile, pages publiques et parcours admin en lecture seule ; scénario d’écriture isolé optionnel).
+- Complément T4 avant refactoring CSS : smoke tests Playwright pour les blocs galerie/Agenda de l’accueil (lightbox) et la page membre (séries + dialogue de série) en desktop et mobile.
 
 ### Qualité — Lot 1
 - Correction des chaînes françaises mal encodées dans `resources/js/vitrine.js` (accents, ponctuation, messages de statut).

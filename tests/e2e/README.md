@@ -24,7 +24,7 @@ npm test
 
 Projets couverts par défaut (lecture seule, aucune écriture en base) :
 
-- **public-desktop** et **public-mobile** (viewport Pixel 5) : accueil, Journal, article, membres — statut HTTP, contenu, images chargées, pas de débordement horizontal, aucune erreur console.
+- **public-desktop** et **public-mobile** (viewport Pixel 5) : accueil, Journal, article, membres — statut HTTP, contenu, images chargées, pas de débordement horizontal, aucune erreur console ; blocs galerie + Agenda de l’accueil (ouverture/fermeture de la lightbox) ; page membre avec séries et dialogue de série (ouverture via URL `?serie=`, fermeture et retour à l’URL de base).
 - **admin-desktop** (session admin créée par `auth.setup.js`) :
   - constructeur Journal : lignes publiées, panneau Modifier, alignement Présentation/commentaire, dialogue de retrait annulé, modal source ouvert/fermé ;
   - constructeur Événements : panneau + alignement ;

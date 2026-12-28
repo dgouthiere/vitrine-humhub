@@ -4,6 +4,8 @@ Recette exécutée dans le navigateur intégré sur l’environnement de dévelo
 
 Les parcours ci-dessous sont désormais rejouables automatiquement en headless avec Playwright : voir `tests/e2e/README.md` (`public-desktop`, `public-mobile`, `admin-desktop` en lecture seule ; scénario d’écriture sur base isolée activé par `VITRINE_E2E_WRITES=1`).
 
+Complément T4 (avant découpage CSS) : tests Playwright ajoutés pour les blocs galerie + Agenda de l’accueil avec lightbox, et la page membre avec ouverture/fermeture du dialogue de série (desktop et mobile).
+
 ## Pages publiques
 
 | Contrôle | Résultat |
