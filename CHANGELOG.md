@@ -15,6 +15,9 @@ Toutes les évolutions notables du module Vitrine sont consignées dans ce fichi
 - Alignement des champs Présentation/commentaire partagé et curseur « Largeur de la colonne texte » ; correction du mode Texte + images (grille adaptative qui remplit la colonne média).
 - Libellés simplifiés (aide du constructeur Journal/Agenda, « Ouvrir dans le Calendrier », « Voir/Modifier », suppression des liens Aperçu/Voir sur la liste des pages, position du texte « À gauche »/« À droite »).
 
+### Filtres
+- Filtre GaleriePlus « Vitrine » : icône `fa-camera` (comme l’entrée de menu Vitrine), distincte des filtres « Couleur » et « Planche ».
+
 ### Performances front
 - Attribut `decoding="async"` ajouté aux images restantes (événements, portraits et pages membres, vignettes du constructeur et de l’administration, composeur de photos), en complément de `loading="lazy"`.
 

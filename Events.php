@@ -171,6 +171,7 @@ class Events
                 'id' => 'vitrine',
                 'scope' => 'gallery',
                 'block_label' => 'Vitrine',
+                'icon' => 'fa-camera',
                 'label' => 'Toutes les galeries',
                 'options' => [
                     'all' => 'Toutes',
@@ -200,6 +201,7 @@ class Events
                 'id' => 'vitrine',
                 'scope' => 'image',
                 'block_label' => 'Vitrine',
+                'icon' => 'fa-camera',
                 'label' => 'Toutes les photos',
                 'options' => [
                     'all' => 'Toutes',
