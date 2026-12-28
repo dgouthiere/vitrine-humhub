@@ -548,8 +548,8 @@ class PageChangeService
         ];
         $items = [];
 
-        $snapshotProfile = $snapshot;
-        $liveProfile = $live;
+        $snapshotProfile = self::normalizeMemberProfileForComparison($snapshot);
+        $liveProfile = self::normalizeMemberProfileForComparison($live);
         unset($snapshotProfile['series'], $liveProfile['series']);
         if (!self::sameWithDefaults($liveProfile, $snapshotProfile)) {
             $items[] = $base + [
@@ -647,6 +647,33 @@ class PageChangeService
      * @param array<string, mixed> $live
      * @param array<string, mixed> $snapshot
      */
+    /**
+     * Compare member links by label and URL only: internal keys and badges
+     * change whenever extra links are saved, which must not flag the profile
+     * as modified.
+     *
+     * @param array<string, mixed> $profile
+     * @return array<string, mixed>
+     */
+    private static function normalizeMemberProfileForComparison(array $profile): array
+    {
+        if (isset($profile['links']) && is_array($profile['links'])) {
+            $links = [];
+            foreach ($profile['links'] as $link) {
+                if (!is_array($link)) {
+                    continue;
+                }
+                $links[] = [
+                    'label' => trim((string)($link['label'] ?? '')),
+                    'url' => trim((string)($link['url'] ?? '')),
+                ];
+            }
+            $profile['links'] = $links;
+        }
+
+        return $profile;
+    }
+
     private static function sameWithDefaults(array $live, array $snapshot): bool
     {
         foreach ($live as $key => $value) {

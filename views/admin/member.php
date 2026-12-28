@@ -105,6 +105,22 @@ $maxSeries = MemberService::maxSeries();
                 <?php endif; ?>
             <?php elseif ($status === MemberProfile::STATUS_APPROVED): ?>
                 <div class="alert alert-success">Ce membre est publié sur la vitrine.</div>
+                <?php $hasPendingChanges = !empty($memberChanges['items']); ?>
+                <?php if (empty($validationErrors)): ?>
+                    <div class="d-flex flex-wrap gap-2 align-items-center mb-4">
+                        <form method="post" action="<?= Html::encode(Url::to(['/vitrine/admin/approve-member', 'id' => $profile->id])) ?>">
+                            <?= $csrf ?>
+                            <button type="submit" class="btn <?= $hasPendingChanges ? 'btn-primary' : 'btn-outline-primary' ?>">Republier la présentation</button>
+                        </form>
+                        <span class="text-body-secondary small">
+                            <?php if ($hasPendingChanges): ?>
+                                Publie les modifications en attente sans perdre l’historique.
+                            <?php else: ?>
+                                Crée une nouvelle version publiée à partir du profil actuel.
+                            <?php endif; ?>
+                        </span>
+                    </div>
+                <?php endif; ?>
             <?php elseif ($canApprove): ?>
                 <div class="d-flex flex-wrap gap-2 align-items-center mb-4">
                     <form method="post" action="<?= Html::encode(Url::to(['/vitrine/admin/approve-member', 'id' => $profile->id])) ?>">
