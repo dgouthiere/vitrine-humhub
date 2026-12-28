@@ -47,6 +47,7 @@ $styleOptions = MemberService::seriesDisplayOptions();
                 src="<?= Html::encode($portraitUrl) ?>"
                 alt="Portrait de <?= Html::encode($name) ?>"
                 loading="lazy"
+                decoding="async"
             >
         <?php endif; ?>
         <div class="vt-member-block__intro">

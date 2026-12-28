@@ -118,7 +118,7 @@ $previewUrl = Url::to(['/vitrine/admin/post-preview']);
                     <div class="vt-event-history-row__summary">
                         <div class="vt-event-history-row__thumb" aria-hidden="true">
                             <?php if ($cover !== null && trim((string)($cover['thumb'] ?? $cover['url'] ?? '')) !== ''): ?>
-                                <img src="<?= Html::encode((string)($cover['thumb'] ?? $cover['url'] ?? '')) ?>" alt="" loading="lazy">
+                                <img src="<?= Html::encode((string)($cover['thumb'] ?? $cover['url'] ?? '')) ?>" alt="" loading="lazy" decoding="async">
                             <?php endif; ?>
                         </div>
                         <div class="vt-event-history-row__main">
@@ -271,7 +271,7 @@ $previewUrl = Url::to(['/vitrine/admin/post-preview']);
                                                     data-vt-article-illustration
                                                     <?= $coverId === $imageId ? 'checked' : '' ?>
                                                 >
-                                                <img src="<?= Html::encode((string)$image['thumb']) ?>" alt="" loading="lazy">
+                                                <img src="<?= Html::encode((string)$image['thumb']) ?>" alt="" loading="lazy" decoding="async">
                                                 <span class="vt-event-candidate__title"><?= Html::encode((string)$image['title']) ?></span>
                                             </label>
                                         <?php endforeach; ?>

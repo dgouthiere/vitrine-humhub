@@ -52,6 +52,7 @@ $openSeriesKey = trim((string)Yii::$app->request->get('serie', ''));
                 class="vt-member-hero__portrait"
                 src="<?= Html::encode($portraitUrl) ?>"
                 alt="Portrait de <?= Html::encode($name) ?>"
+                decoding="async"
             >
         <?php endif; ?>
         <div class="vt-member-hero__body">

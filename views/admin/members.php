@@ -151,7 +151,7 @@ $memberChanges = is_array($memberChanges ?? null) ? $memberChanges : [];
                                             aria-label="Glisser pour réordonner <?= Html::encode($name) ?>"
                                         ><i class="fa fa-bars" aria-hidden="true"></i></span>
                                         <?php if ($portraitUrl !== ''): ?>
-                                            <img class="vt-admin-member-thumb" src="<?= Html::encode($portraitUrl) ?>" alt="" loading="lazy">
+                                            <img class="vt-admin-member-thumb" src="<?= Html::encode($portraitUrl) ?>" alt="" loading="lazy" decoding="async">
                                         <?php endif; ?>
                                         <strong><?= Html::encode($name) ?></strong>
                                         <?php if ($profile->user !== null): ?>

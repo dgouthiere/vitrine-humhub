@@ -15,6 +15,9 @@ Toutes les évolutions notables du module Vitrine sont consignées dans ce fichi
 - Alignement des champs Présentation/commentaire partagé et curseur « Largeur de la colonne texte » ; correction du mode Texte + images (grille adaptative qui remplit la colonne média).
 - Libellés simplifiés (aide du constructeur Journal/Agenda, « Ouvrir dans le Calendrier », « Voir/Modifier », suppression des liens Aperçu/Voir sur la liste des pages, position du texte « À gauche »/« À droite »).
 
+### Performances front
+- Attribut `decoding="async"` ajouté aux images restantes (événements, portraits et pages membres, vignettes du constructeur et de l’administration, composeur de photos), en complément de `loading="lazy"`.
+
 ### Qualité — Organisation des CSS
 - Découpage de `resources/css/vitrine.css` (5 237 lignes) en 16 feuilles par domaine, concaténées dans l’ordre d’origine (aucune règle modifiée, aucun changement de rendu).
 - `VitrineAsset` charge les 16 feuilles dans l’ordre ; `views/layouts/public.php` ne charge que les 9 feuilles utiles au site public (version par fichier).

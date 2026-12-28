@@ -192,7 +192,7 @@ $isReserved = !empty($event['reserved']);
                                     data-vt-event-illustration
                                     <?= $selectedFileId === $candidateId ? 'checked' : '' ?>
                                 >
-                                <img src="<?= Html::encode((string)($candidate['thumb'] ?? '')) ?>" alt="" loading="lazy">
+                                <img src="<?= Html::encode((string)($candidate['thumb'] ?? '')) ?>" alt="" loading="lazy" decoding="async">
                                 <span class="vt-event-candidate__title"><?= Html::encode((string)($candidate['title'] ?? '')) ?></span>
                             </label>
                         <?php endforeach; ?>

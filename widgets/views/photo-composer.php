@@ -179,7 +179,7 @@ $articleBodyHtml = $isArticleContext && trim((string)$intro) !== ''
                     <?= (!$available || $isSelected) ? 'hidden' : '' ?>
                 >
                     <div class="vt-composer-ribbon-card__media" style="aspect-ratio: <?= Html::encode(number_format($ratio, 5, '.', '')) ?>;">
-                        <img src="<?= Html::encode((string)($image['ribbon_thumb'] ?? $image['thumb'] ?? '')) ?>" alt="" loading="lazy">
+                        <img src="<?= Html::encode((string)($image['ribbon_thumb'] ?? $image['thumb'] ?? '')) ?>" alt="" loading="lazy" decoding="async">
                     </div>
                     <div class="vt-composer-ribbon-card__body">
                         <strong title="<?= Html::encode($imageTitle) ?>"><?= Html::encode($imageTitle) ?></strong>

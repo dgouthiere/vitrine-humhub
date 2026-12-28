@@ -79,7 +79,7 @@ if (!$isClassic) {
         <?php if ($hasIllustration): ?>
             <?php if ($previewOnly): ?>
                 <div class="vt-photo vt-event__poster">
-                    <img src="<?= Html::encode($illustrationUrl) ?>" alt="<?= Html::encode($illustrationAlt !== '' ? $illustrationAlt : ($illustrationTitle !== '' ? $illustrationTitle : $title)) ?>" loading="lazy">
+                    <img src="<?= Html::encode($illustrationUrl) ?>" alt="<?= Html::encode($illustrationAlt !== '' ? $illustrationAlt : ($illustrationTitle !== '' ? $illustrationTitle : $title)) ?>" loading="lazy" decoding="async">
                 </div>
             <?php else: ?>
                 <button
@@ -94,6 +94,7 @@ if (!$isClassic) {
                         src="<?= Html::encode($illustrationUrl) ?>"
                         alt="<?= Html::encode($illustrationAlt !== '' ? $illustrationAlt : ($illustrationTitle !== '' ? $illustrationTitle : $title)) ?>"
                         loading="lazy"
+                        decoding="async"
                     >
                 </button>
             <?php endif; ?>
@@ -129,7 +130,7 @@ if (!$isClassic) {
                         ?>
                         <?php if ($previewOnly): ?>
                             <span class="vt-photo vt-event__gallery-item">
-                                <img src="<?= Html::encode($imageUrl) ?>" alt="<?= Html::encode($imageAlt) ?>" loading="lazy">
+                                <img src="<?= Html::encode($imageUrl) ?>" alt="<?= Html::encode($imageAlt) ?>" loading="lazy" decoding="async">
                             </span>
                         <?php else: ?>
                             <button
@@ -140,7 +141,7 @@ if (!$isClassic) {
                                 data-caption="<?= Html::encode($imageTitle) ?>"
                                 aria-label="Agrandir : <?= Html::encode($imageTitle !== '' ? $imageTitle : 'photo') ?>"
                             >
-                                <img src="<?= Html::encode($imageUrl) ?>" alt="<?= Html::encode($imageAlt) ?>" loading="lazy">
+                                <img src="<?= Html::encode($imageUrl) ?>" alt="<?= Html::encode($imageAlt) ?>" loading="lazy" decoding="async">
                             </button>
                         <?php endif; ?>
                     <?php endforeach; ?>

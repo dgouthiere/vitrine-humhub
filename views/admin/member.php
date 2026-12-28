@@ -132,7 +132,7 @@ $maxSeries = MemberService::maxSeries();
                             <div class="col-md-3">
                                 <div class="vt-member-portrait">
                                     <?php if ($portraitUrl !== ''): ?>
-                                        <img src="<?= Html::encode($portraitUrl) ?>" alt="Photo d’identité">
+                                        <img src="<?= Html::encode($portraitUrl) ?>" alt="Photo d’identité" decoding="async">
                                     <?php else: ?>
                                         <div class="vt-member-portrait__empty">Aucune photo d’identité</div>
                                     <?php endif; ?>
@@ -226,7 +226,7 @@ $maxSeries = MemberService::maxSeries();
                                                 data-caption="<?= Html::encode($imgTitle) ?>"
                                                 aria-label="Agrandir : <?= Html::encode($imgTitle) ?>"
                                             >
-                                                <img src="<?= Html::encode($image['thumb'] ?? $image['url'] ?? '') ?>" alt="<?= Html::encode($image['alt'] ?? $imgTitle) ?>" loading="lazy">
+                                                <img src="<?= Html::encode($image['thumb'] ?? $image['url'] ?? '') ?>" alt="<?= Html::encode($image['alt'] ?? $imgTitle) ?>" loading="lazy" decoding="async">
                                             </button>
                                         <?php endforeach; ?>
                                     </div>

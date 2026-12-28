@@ -151,7 +151,7 @@ $eventChanges = is_array($containerChangeSummary['event_changes'] ?? null)
                         <div class="vt-event-history-row__summary">
                             <div class="vt-event-history-row__thumb" aria-hidden="true" data-vt-history-thumb>
                                 <?php if ($thumb !== ''): ?>
-                                    <img src="<?= Html::encode($thumb) ?>" alt="" loading="lazy" data-vt-history-thumb-img>
+                                    <img src="<?= Html::encode($thumb) ?>" alt="" loading="lazy" decoding="async" data-vt-history-thumb-img>
                                 <?php endif; ?>
                             </div>
                             <div class="vt-event-history-row__main">

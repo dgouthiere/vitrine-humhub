@@ -173,6 +173,7 @@ $resetUrl = Url::to(['/vitrine/admin/media-usage']);
                                                     alt=""
                                                     class="vt-media-usage__thumb"
                                                     loading="lazy"
+                                                    decoding="async"
                                                     <?php if ((int)($row['width'] ?? 0) > 0 && (int)($row['height'] ?? 0) > 0): ?>
                                                         width="<?= (int)$row['width'] ?>"
                                                         height="<?= (int)$row['height'] ?>"
