@@ -15,6 +15,10 @@ Toutes les évolutions notables du module Vitrine sont consignées dans ce fichi
 - Alignement des champs Présentation/commentaire partagé et curseur « Largeur de la colonne texte » ; correction du mode Texte + images (grille adaptative qui remplit la colonne média).
 - Libellés simplifiés (aide du constructeur Journal/Agenda, « Ouvrir dans le Calendrier », « Voir/Modifier », suppression des liens Aperçu/Voir sur la liste des pages, position du texte « À gauche »/« À droite »).
 
+### Qualité — Lot 2 (tests automatisés)
+- Ajout d’un harnais PHPUnit exécutable dans l’environnement HumHub (`tests/`).
+- Lot T1 : tests unitaires sans base pour `GalleryPresentation` (15 modes, alias, normalisation, options) et `PostPresentation` (présentation, largeur à la une, catégories).
+
 ### Qualité — Lot 1
 - Correction des chaînes françaises mal encodées dans `resources/js/vitrine.js` (accents, ponctuation, messages de statut).
 - Suppression de code mort : ancien sélecteur de photos de série (`_series_photo_picker.php`, styles et JS associés) et anciens styles/JS de sélecteur d’apparence devenus inutilisés.
