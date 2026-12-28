@@ -15,6 +15,7 @@ class VitrineAsset extends AssetBundle
     ];
 
     public $css = [
+        'css/brand-fonts.css',
         'css/public-base.css',
         'css/presentations.css',
         'css/events.css',

@@ -4,6 +4,11 @@ Toutes les évolutions notables du module Vitrine sont consignées dans ce fichi
 
 ## [Non publié]
 
+### Identité du site : logo et police des titres
+- Réglages `/vitrine/config` enrichis : upload d’un **logo du club** (PNG/JPG/WebP, 2 Mo max) avec aperçu et retrait, position **Sans logo** (défaut) / **Logo avant le nom** / **Logo après le nom** dans l’en-tête public.
+- **Police des titres** configurable pour tout le site public : Palatino Linotype (défaut), Georgia, Cormorant Garamond 300/400, Playfair Display, Libre Baskerville, Montserrat Light, Plus Jakarta Sans 300/400. Polices webfont auto-hébergées en WOFF2 dans le module (aucune requête Google Fonts), une seule famille téléchargée selon le choix ; aperçu live dans les réglages.
+- Logo servi par `/vitrine/media/brand-logo` (cache public, remplacement/retrait nettoie l’ancien fichier) ; les blocs membres suivent aussi la police choisie, avec repli Palatino en aperçu admin.
+
 ### Journal, événements et constructeur
 - Journal alimenté en direct par les posts du fil HumHub tagués **Article Vitrine** par un administrateur ; tag réservé aux admins, post publié et de visibilité publique requis.
 - Case **Article Vitrine** dans le formulaire d’édition d’un post (admin), appliquée immédiatement avec confirmation ; badge discret et lien vers le constructeur sur les posts tagués dans le fil.
@@ -27,6 +32,9 @@ Toutes les évolutions notables du module Vitrine sont consignées dans ce fichi
 - L’e-mail de contact n’est plus stocké dans Vitrine : le formulaire de contact résout en privé `user.email` (jamais exposé dans le HTML public).
 - Migration `m261228_040000_vitrine_member_hub_links` : reprise des anciennes valeurs vers le profil HumHub si vide, conversion Behance/Flickr en liens supplémentaires, suppression des colonnes dupliquées ; les anciens snapshots publiés restent lisibles via un fallback.
 - Snapshots membres : les liens (réseaux HumHub + extras) sont figés à la validation ; `PageChangeService` détecte les modifications.
+- Membre déjà publié : bouton « Republier la présentation » dans la fiche admin (mis en avant lorsqu’il y a des modifications en attente) ; chaque republication crée une nouvelle présentation publiée et conserve l’ancienne dans l’historique.
+- `PageChangeService` compare les liens membres par libellé et URL uniquement : la recréation des liens supplémentaires à l’enregistrement du profil ne déclenche plus de faux « profil modifié ».
+- Page membre publique : suppression du lien redondant « Vitrine » à droite de « ← Tous les membres » (l’accueil reste accessible par le logo et le menu de l’en-tête).
 
 ### Filtres
 - Filtre GaleriePlus « Vitrine » : icône `fa-camera` (comme l’entrée de menu Vitrine), distincte des filtres « Couleur » et « Planche ».

@@ -8,6 +8,7 @@ use humhub\modules\space\models\Space;
 use humhub\modules\vitrine\models\SettingsForm;
 use Yii;
 use yii\helpers\Url;
+use yii\web\UploadedFile;
 
 class ConfigController extends Controller
 {
@@ -24,10 +25,14 @@ class ConfigController extends Controller
     {
         $model = new SettingsForm();
 
-        if ($model->load(Yii::$app->request->post()) && $model->save()) {
-            $this->view->saved();
+        if (Yii::$app->request->isPost) {
+            $model->load(Yii::$app->request->post());
+            $model->brandLogo = UploadedFile::getInstance($model, 'brandLogo');
+            if ($model->save()) {
+                $this->view->saved();
 
-            return $this->redirect(Url::to(['/vitrine/config']));
+                return $this->redirect(Url::to(['/vitrine/config']));
+            }
         }
 
         $spaces = Space::find()

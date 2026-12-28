@@ -199,6 +199,15 @@ html.vt-contact-open body {
         padding-top: 22px;
     }
 
+    .vt-brand--logo-before,
+    .vt-brand--logo-after {
+        gap: 12px;
+    }
+
+    .vt-brand__logo {
+        height: clamp(46px, 12vw, 56px);
+    }
+
     .vt-nav {
         gap: 4px 16px;
     }

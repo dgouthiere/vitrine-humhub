@@ -2,7 +2,9 @@
 
 namespace humhub\modules\vitrine;
 
+use humhub\modules\file\models\File;
 use humhub\modules\space\models\Space;
+use humhub\modules\vitrine\components\BrandService;
 use humhub\modules\vitrine\components\GalleryPresentation;
 use humhub\modules\vitrine\Module;
 use yii\helpers\Json;
@@ -58,6 +60,55 @@ class Module extends \humhub\components\Module
     public function getSiteName(): string
     {
         return trim($this->getSiteTitle() . ' ' . $this->getSiteSubtitle());
+    }
+
+    public function getBrandLogoFileId(): int
+    {
+        return max(0, (int)$this->settings->get('brandLogoFileId', 0));
+    }
+
+    public function getBrandLogoFile(): ?File
+    {
+        $fileId = $this->getBrandLogoFileId();
+        if ($fileId <= 0) {
+            return null;
+        }
+
+        $file = File::findOne($fileId);
+        if ($file === null || !str_starts_with(strtolower((string)$file->mime_type), 'image/')) {
+            return null;
+        }
+
+        return $file;
+    }
+
+    public function getBrandLogoUrl(): ?string
+    {
+        $file = $this->getBrandLogoFile();
+        if ($file === null) {
+            return null;
+        }
+
+        return Url::to(['/vitrine/media/brand-logo', 'v' => (int)$file->id]);
+    }
+
+    public function getBrandLogoPosition(): string
+    {
+        $position = trim((string)$this->settings->get('brandLogoPosition', BrandService::POSITION_NONE));
+
+        return BrandService::isValidPosition($position) ? $position : BrandService::POSITION_NONE;
+    }
+
+    public function getBrandFont(): string
+    {
+        $font = trim((string)$this->settings->get('brandFont', BrandService::FONT_DEFAULT));
+
+        return BrandService::isValidFont($font) ? $font : BrandService::FONT_DEFAULT;
+    }
+
+    public function getBrandFontStack(): string
+    {
+        return BrandService::fontStack($this->getBrandFont());
     }
 
     public static function memberHomeTargetOptions(): array

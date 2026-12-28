@@ -1,6 +1,7 @@
 <?php
 
 use humhub\helpers\Html;
+use humhub\modules\vitrine\components\BrandService;
 use humhub\modules\vitrine\models\Page;
 use humhub\modules\vitrine\Module;
 use yii\helpers\Url;
@@ -17,6 +18,15 @@ $currentSlug = (string)($this->params['vitrineCurrentSlug'] ?? '');
 $metaDescription = trim((string)($this->params['vitrineMetaDescription'] ?? ''));
 $isPreview = !empty($this->params['vitrinePreview']);
 $previewMessage = trim((string)($this->params['vitrinePreviewMessage'] ?? ''));
+$brandFontStack = $module instanceof Module ? $module->getBrandFontStack() : BrandService::fontStack(BrandService::FONT_DEFAULT);
+$brandLogoUrl = $module instanceof Module ? $module->getBrandLogoUrl() : null;
+$brandLogoPosition = $brandLogoUrl !== null && $module instanceof Module
+    ? $module->getBrandLogoPosition()
+    : BrandService::POSITION_NONE;
+if ($brandLogoUrl === null || !in_array($brandLogoPosition, [BrandService::POSITION_BEFORE, BrandService::POSITION_AFTER], true)) {
+    $brandLogoPosition = BrandService::POSITION_NONE;
+}
+$showBrandLogo = $brandLogoPosition !== BrandService::POSITION_NONE;
 $homeUrl = Url::to(['/vitrine']);
 $loginUrl = Url::to(['/user/auth/login']);
 $dashboardUrl = Url::to(['/dashboard']);
@@ -29,6 +39,7 @@ $documentTitle = $pageTitle !== '' && $pageTitle !== $siteName ? $pageTitle . ' 
 // only the small vitrine stylesheet and script.
 $assetsUrl = $module instanceof Module ? $module->getAssetsUrl() : '';
 $publicCssFiles = [
+    'brand-fonts.css',
     'public-base.css',
     'presentations.css',
     'events.css',
@@ -55,7 +66,7 @@ $jsVersion = @filemtime(Yii::getAlias('@vitrine/resources/js/vitrine.js')) ?: ''
         <link rel="stylesheet" href="<?= Html::encode($assetsUrl . '/css/' . $cssFile . '?v=' . $cssVersion) ?>">
     <?php endforeach; ?>
 </head>
-<body class="vt-site">
+<body class="vt-site" style="--vt-serif: <?= Html::encode($brandFontStack) ?>;">
 
 <?php if ($isPreview): ?>
     <p class="vt-preview-banner">
@@ -65,10 +76,29 @@ $jsVersion = @filemtime(Yii::getAlias('@vitrine/resources/js/vitrine.js')) ?: ''
 
 <header class="vt-header">
     <div class="vt-wrap vt-header__inner">
-        <a class="vt-brand" href="<?= Html::encode($homeUrl) ?>" aria-label="<?= Html::encode($siteName) ?> — Accueil">
-            <span class="vt-brand__top"><?= Html::encode($siteTitle) ?></span>
-            <?php if ($siteSubtitle !== ''): ?>
-                <span class="vt-brand__bottom"><?= Html::encode($siteSubtitle) ?></span>
+        <a
+            class="vt-brand<?= $showBrandLogo ? ' vt-brand--logo-' . Html::encode($brandLogoPosition) : '' ?>"
+            href="<?= Html::encode($homeUrl) ?>"
+            aria-label="<?= Html::encode($siteName) ?> — Accueil"
+        >
+            <?php if ($showBrandLogo && $brandLogoPosition === BrandService::POSITION_BEFORE): ?>
+                <img class="vt-brand__logo" src="<?= Html::encode((string)$brandLogoUrl) ?>" alt="" decoding="async">
+            <?php endif; ?>
+            <?php if ($showBrandLogo): ?>
+                <span class="vt-brand__text">
+                    <span class="vt-brand__top"><?= Html::encode($siteTitle) ?></span>
+                    <?php if ($siteSubtitle !== ''): ?>
+                        <span class="vt-brand__bottom"><?= Html::encode($siteSubtitle) ?></span>
+                    <?php endif; ?>
+                </span>
+            <?php else: ?>
+                <span class="vt-brand__top"><?= Html::encode($siteTitle) ?></span>
+                <?php if ($siteSubtitle !== ''): ?>
+                    <span class="vt-brand__bottom"><?= Html::encode($siteSubtitle) ?></span>
+                <?php endif; ?>
+            <?php endif; ?>
+            <?php if ($showBrandLogo && $brandLogoPosition === BrandService::POSITION_AFTER): ?>
+                <img class="vt-brand__logo" src="<?= Html::encode((string)$brandLogoUrl) ?>" alt="" decoding="async">
             <?php endif; ?>
         </a>
 

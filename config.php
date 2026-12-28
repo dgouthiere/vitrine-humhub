@@ -28,6 +28,7 @@ return [
         'vitrine/media/event-document/<id:\d+>' => 'vitrine/media/event-document',
         'vitrine/media/post-file/<id:\d+>' => 'vitrine/media/post-file',
         'vitrine/media/portrait/<id:\d+>' => 'vitrine/media/portrait',
+        'vitrine/media/brand-logo' => 'vitrine/media/brand-logo',
         'vitrine/media/<id:\d+>' => 'vitrine/media/index',
     ],
     'events' => [

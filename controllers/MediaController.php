@@ -13,6 +13,7 @@ use humhub\modules\vitrine\components\GalleryPhotoService;
 use humhub\modules\vitrine\components\MemberService;
 use humhub\modules\vitrine\components\VitrineAccess;
 use humhub\modules\vitrine\models\MemberProfile;
+use humhub\modules\vitrine\Module;
 use Yii;
 use yii\web\HttpException;
 use yii\web\NotFoundHttpException;
@@ -149,6 +150,18 @@ class MediaController extends Controller
         }
 
         return $this->serveFile($file, $w, false);
+    }
+
+    public function actionBrandLogo()
+    {
+        $module = Yii::$app->getModule('vitrine');
+        $file = $module instanceof Module ? $module->getBrandLogoFile() : null;
+
+        if ($file === null) {
+            throw new NotFoundHttpException('Logo introuvable.');
+        }
+
+        return $this->serveFile($file, null, true);
     }
 
     private function serveFile(File $file, $w, bool $public, ?string $downloadName = null)

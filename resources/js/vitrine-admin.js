@@ -1383,7 +1383,32 @@
         });
     }
 
+    function initBrandSettingsPreview() {
+        if (window.vtBrandSettingsPreviewBound === true) {
+            return;
+        }
+        window.vtBrandSettingsPreviewBound = true;
+
+        document.addEventListener('change', function (event) {
+            var select = event.target && typeof event.target.closest === 'function'
+                ? event.target.closest('[data-vt-brand-font-select]')
+                : null;
+            if (!select) {
+                return;
+            }
+            var option = select.options[select.selectedIndex];
+            var preview = document.querySelector('[data-vt-brand-font-preview]');
+            if (option && preview) {
+                var stack = option.getAttribute('data-font-stack') || '';
+                if (stack) {
+                    preview.style.fontFamily = stack;
+                }
+            }
+        });
+    }
+
     function initAdmin() {
+        initBrandSettingsPreview();
         initExtraLinkFields();
         installEventBuilderDelegation();
         installPostTagDelegation();

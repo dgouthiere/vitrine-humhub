@@ -2,6 +2,7 @@
 
 use humhub\helpers\Html;
 use humhub\modules\vitrine\assets\VitrineAsset;
+use humhub\modules\vitrine\components\BrandService;
 use humhub\modules\vitrine\components\GalleryPresentation;
 use humhub\modules\vitrine\models\SettingsForm;
 use humhub\modules\vitrine\Module;
@@ -12,6 +13,10 @@ use yii\helpers\Url;
 
 VitrineAsset::register($this);
 $csrf = Html::hiddenInput(Yii::$app->request->csrfParam, Yii::$app->request->csrfToken);
+$module = Yii::$app->getModule('vitrine');
+$currentLogoUrl = $module instanceof Module ? $module->getBrandLogoUrl() : null;
+$fontOptions = BrandService::fontOptions();
+$selectedFont = array_key_exists((string)$model->brandFont, $fontOptions) ? (string)$model->brandFont : BrandService::FONT_DEFAULT;
 ?>
 <div class="vt-admin">
     <div class="panel panel-default">
@@ -29,7 +34,7 @@ $csrf = Html::hiddenInput(Yii::$app->request->csrfParam, Yii::$app->request->csr
                 </div>
             <?php endif; ?>
 
-            <form method="post" action="<?= Html::encode(Url::to(['/vitrine/config'])) ?>">
+            <form method="post" action="<?= Html::encode(Url::to(['/vitrine/config'])) ?>" enctype="multipart/form-data">
                 <?= $csrf ?>
 
                 <h4>Identité du site public</h4>
@@ -40,6 +45,71 @@ $csrf = Html::hiddenInput(Yii::$app->request->csrfParam, Yii::$app->request->csr
                 <div class="mb-4">
                     <label class="form-label" for="vt-settings-subtitle">Sous-titre du site</label>
                     <input type="text" class="form-control" id="vt-settings-subtitle" name="SettingsForm[siteSubtitle]" value="<?= Html::encode((string)$model->siteSubtitle) ?>">
+                </div>
+
+                <div class="row g-3 align-items-start mb-3">
+                    <div class="col-md-6">
+                        <label class="form-label" for="vt-settings-logo">Logo du club</label>
+                        <input
+                            type="file"
+                            class="form-control"
+                            id="vt-settings-logo"
+                            name="SettingsForm[brandLogo]"
+                            accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp"
+                        >
+                        <div class="form-text">PNG, JPG ou WebP, 2 Mo maximum. Le logo s’affiche dans l’en-tête de toutes les pages publiques.</div>
+                        <?php if ($currentLogoUrl !== null): ?>
+                            <div class="form-check mt-2">
+                                <input type="hidden" name="SettingsForm[removeBrandLogo]" value="0">
+                                <input
+                                    class="form-check-input"
+                                    type="checkbox"
+                                    id="vt-settings-remove-logo"
+                                    name="SettingsForm[removeBrandLogo]"
+                                    value="1"
+                                    <?= (int)$model->removeBrandLogo === 1 ? 'checked' : '' ?>
+                                >
+                                <label class="form-check-label" for="vt-settings-remove-logo">Retirer le logo actuel</label>
+                            </div>
+                        <?php else: ?>
+                            <input type="hidden" name="SettingsForm[removeBrandLogo]" value="0">
+                        <?php endif; ?>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label" for="vt-settings-logo-position">Position du logo</label>
+                        <select class="form-select" id="vt-settings-logo-position" name="SettingsForm[brandLogoPosition]">
+                            <?php foreach (BrandService::logoPositions() as $positionValue => $positionLabel): ?>
+                                <option value="<?= Html::encode($positionValue) ?>"<?= (string)$model->brandLogoPosition === $positionValue ? ' selected' : '' ?>><?= Html::encode($positionLabel) ?></option>
+                            <?php endforeach; ?>
+                        </select>
+                        <?php if ($currentLogoUrl !== null): ?>
+                            <div class="vt-config-logo-preview mt-2">
+                                <img src="<?= Html::encode($currentLogoUrl) ?>" alt="Logo actuel">
+                            </div>
+                        <?php endif; ?>
+                    </div>
+                </div>
+
+                <div class="mb-4">
+                    <label class="form-label" for="vt-settings-brand-font">Police des titres</label>
+                    <select
+                        class="form-select"
+                        id="vt-settings-brand-font"
+                        name="SettingsForm[brandFont]"
+                        data-vt-brand-font-select
+                    >
+                        <?php foreach ($fontOptions as $fontValue => $fontOption): ?>
+                            <option
+                                value="<?= Html::encode($fontValue) ?>"
+                                data-font-stack="<?= Html::encode($fontOption['stack']) ?>"
+                                <?= $selectedFont === $fontValue ? 'selected' : '' ?>
+                            ><?= Html::encode($fontOption['label']) ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                    <div class="form-text">Appliquée à tous les titres du site public : nom du club, titres de sections, articles, membres. Les polices téléchargées sont hébergées par le module.</div>
+                    <p class="vt-config-font-preview" data-vt-brand-font-preview style="font-family: <?= Html::encode($fontOptions[$selectedFont]['stack']) ?>">
+                        Cercle Royal Photographique de Charleroi
+                    </p>
                 </div>
 
                 <h4>Accueil des membres connectés</h4>

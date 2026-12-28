@@ -5,6 +5,27 @@ const {
   expectPresentationAligned,
 } = require('./helpers');
 
+test('réglages Vitrine : identité, logo et police des titres', async ({ page }) => {
+  const errors = collectErrors(page);
+  await page.goto('/vitrine/config');
+
+  await expect(page.locator('#vt-settings-title')).toHaveValue('Cercle Royal Photographique');
+  await expect(page.locator('#vt-settings-logo')).toBeVisible();
+  await expect(page.locator('#vt-settings-logo-position option')).toHaveText([
+    'Sans logo',
+    'Logo avant le nom',
+    'Logo après le nom',
+  ]);
+  await expect(page.locator('#vt-settings-brand-font option')).toHaveCount(9);
+
+  const preview = page.locator('[data-vt-brand-font-preview]');
+  await expect(preview).toBeVisible();
+  await page.locator('#vt-settings-brand-font').selectOption('jakarta-light');
+  await expect(preview).toHaveCSS('font-family', /VtPlusJakartaSansLight/);
+
+  expect(errors).toEqual([]);
+});
+
 test('constructeur Journal : panneau, alignement, confirmation et modal source', async ({ page }) => {
   const errors = collectErrors(page);
   await page.goto('/vitrine/admin/container?id=19');
@@ -50,6 +71,16 @@ test('constructeur Événements : panneau et alignement Présentation', async ({
   await firstRow.getByRole('button', { name: 'Modifier', exact: true }).click();
   await expect(firstRow.locator('.vt-event-history-row__details')).toBeVisible();
   await expectPresentationAligned(firstRow);
+
+  expect(errors).toEqual([]);
+});
+
+test('membre publié : bouton Republier la présentation', async ({ page }) => {
+  const errors = collectErrors(page);
+  await page.goto('/vitrine/admin/member?id=16');
+
+  await expect(page.locator('.alert-success')).toContainText('Ce membre est publié');
+  await expect(page.getByRole('button', { name: 'Republier la présentation', exact: true })).toBeVisible();
 
   expect(errors).toEqual([]);
 });
