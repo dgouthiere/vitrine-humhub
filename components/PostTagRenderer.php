@@ -21,8 +21,8 @@ class PostTagRenderer
 
         return Yii::$app->view->renderFile(Yii::getAlias('@vitrine/views/post/_post_tag_field.php'), [
             'post' => $post,
-            'settingsUrl' => $blogContainer !== null
-                ? Url::to(['/vitrine/admin/container', 'id' => (int)$blogContainer->id])
+            'settingsUrl' => $blogContainer !== null && $blogContainer->page !== null
+                ? Url::to(['/vitrine/admin/edit', 'id' => (int)$blogContainer->page_id])
                 : '',
         ]);
     }
@@ -47,8 +47,8 @@ class PostTagRenderer
             'publishConfirm' => PostTagService::PUBLISH_CONFIRM,
             'removeConfirm' => PostTagService::REMOVE_CONFIRM,
             'tagUrl' => Url::to(['/vitrine/admin/post-tag']),
-            'settingsUrl' => $blogContainer !== null
-                ? Url::to(['/vitrine/admin/container', 'id' => (int)$blogContainer->id])
+            'settingsUrl' => $blogContainer !== null && $blogContainer->page !== null
+                ? Url::to(['/vitrine/admin/edit', 'id' => (int)$blogContainer->page_id])
                 : '',
         ]);
     }

@@ -30,7 +30,12 @@ use humhub\helpers\Html;
 /* @var $storyFormatInputSelector string|null */
 /* @var $showCaptionsInputSelector string|null */
 /* @var $viewerDelayInputSelector string|null */
+/* @var $frameRatioInputSelector string|null */
+/* @var $frameRatio string */
+/* @var $frameScaleInputSelector string|null */
+/* @var $frameScale int */
 /* @var $stripDefaultMode bool */
+/* @var $previewTargetSelector string|null */
 /* @var $context string */
 
 $allImages = array_values($images);
@@ -84,7 +89,7 @@ $ribbonCountText = $ribbonVisibleCount . ' photo' . ($ribbonVisibleCount > 1 ? '
 
 $isPageContext = $context === 'page';
 $previewHeaderTitle = ($isPageContext || $isArticleContext) ? trim((string)($title ?? '')) : '';
-$previewHeaderSubtitle = $isPageContext && !in_array($mode, ['editorial', 'text_image'], true)
+$previewHeaderSubtitle = $isPageContext && !in_array($mode, ['editorial', 'text_image', 'text_image_frame'], true)
     ? trim((string)($subtitle ?? ''))
     : '';
 $showPreviewHeader = $previewHeaderTitle !== '' || $previewHeaderSubtitle !== '';
@@ -125,7 +130,12 @@ $articleBodyHtml = $isArticleContext && trim((string)$intro) !== ''
     data-story-format-input="<?= Html::encode((string)($storyFormatInputSelector ?? '')) ?>"
     data-show-captions-input="<?= Html::encode((string)($showCaptionsInputSelector ?? '')) ?>"
     data-viewer-delay-input="<?= Html::encode((string)($viewerDelayInputSelector ?? '')) ?>"
+    data-frame-ratio="<?= Html::encode((string)($frameRatio ?? 'landscape')) ?>"
+    data-frame-ratio-input="<?= Html::encode((string)($frameRatioInputSelector ?? '')) ?>"
+    data-frame-scale="<?= (int)($frameScale ?? 100) ?>"
+    data-frame-scale-input="<?= Html::encode((string)($frameScaleInputSelector ?? '')) ?>"
     data-strip-default-mode="<?= $stripDefaultMode ? '1' : '0' ?>"
+    data-preview-target="<?= Html::encode((string)($previewTargetSelector ?? '')) ?>"
 >
     <div class="vt-photo-composer__filters">
         <?= $this->render('@vitrine/views/_photo_filter_controls', [
@@ -256,7 +266,7 @@ $articleBodyHtml = $isArticleContext && trim((string)$intro) !== ''
                         'previewOnly' => true,
                         'eager' => true,
                     ]) ?>
-                <?php elseif ($isArticleContext && $mode !== 'text_image'): ?>
+                <?php elseif ($isArticleContext && $mode !== 'text_image' && $mode !== 'text_image_frame'): ?>
                     <?php if ($articleBodyHtml !== ''): ?>
                         <div class="vt-article__body vt-article-preview-body"><?= $articleBodyHtml ?></div>
                     <?php endif; ?>

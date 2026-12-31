@@ -27,6 +27,7 @@ class Container extends ActiveRecord
     public const TYPE_EVENTS = 'events';
     public const TYPE_MEMBERS = 'members';
     public const TYPE_BLOG = 'blog';
+    public const TYPE_EDITORIAL_TEXT = 'editorial_text';
 
     public static function tableName()
     {
@@ -41,6 +42,7 @@ class Container extends ActiveRecord
             self::TYPE_EVENTS => 'Événements (Calendrier)',
             self::TYPE_MEMBERS => 'Membres',
             self::TYPE_BLOG => 'Journal (articles)',
+            self::TYPE_EDITORIAL_TEXT => 'Bloc éditorial (texte du Cercle)',
         ];
     }
 
@@ -130,6 +132,16 @@ class Container extends ActiveRecord
             $detail = $count . ' article' . ($count > 1 ? 's' : '') . ' publié' . ($count > 1 ? 's' : '');
 
             return ($title !== '' ? $title . ' — ' : '') . 'Journal (' . $detail . ')';
+        }
+
+        if ($this->type === self::TYPE_EDITORIAL_TEXT) {
+            $title = trim((string)($content['title'] ?? ''));
+            $textId = (int)($content['text_id'] ?? 0);
+            $text = $textId > 0 ? \humhub\modules\vitrine\models\VitrineText::findOne($textId) : null;
+            $libraryTitle = $text !== null ? trim((string)$text->title) : 'Aucun texte sélectionné';
+            $label = $title !== '' ? $title : $libraryTitle;
+
+            return $label . ' — Texte éditorial (' . $libraryTitle . ')';
         }
 
         return '';

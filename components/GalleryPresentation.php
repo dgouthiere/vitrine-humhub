@@ -10,6 +10,18 @@ class GalleryPresentation
 {
     public const DEFAULT_MODE = 'masonry';
     public const TEXT_IMAGE_MODE = 'text_image';
+    public const TEXT_IMAGE_FRAME_MODE = 'text_image_frame';
+    public const DEFAULT_FRAME_RATIO = 'landscape';
+    public const DEFAULT_FRAME_SCALE = 100;
+    public const MIN_FRAME_SCALE = 30;
+    public const MAX_FRAME_SCALE = 100;
+    public const FRAME_SCALE_STEP = 5;
+    public const FRAME_RATIOS = [
+        'auto' => 'Auto (format de l’image)',
+        'landscape' => 'Paysage 4:3',
+        'square' => 'Carré 1:1',
+        'portrait' => 'Portrait 3:4',
+    ];
     public const DEFAULT_TEXT_SIDE = 'left';
     public const DEFAULT_TEXT_WIDTH = 40;
     public const MIN_TEXT_WIDTH = 20;
@@ -66,6 +78,10 @@ class GalleryPresentation
         'text_image' => [
             'label' => 'Texte + images',
             'description' => 'Le texte dans une colonne à gauche ou à droite des photos, avec largeur réglable.',
+        ],
+        'text_image_frame' => [
+            'label' => 'Texte + images cadrées',
+            'description' => 'Le texte dans une colonne à gauche ou à droite, images présentées dans un cadre délimité qui préserve leur ratio.',
         ],
         'editorial' => [
             'label' => 'Éditorial / Bento',
@@ -206,7 +222,35 @@ class GalleryPresentation
             'story_format' => 'wide',
             'show_captions' => 1,
             'viewer_delay' => 0,
+            'frame_ratio' => self::DEFAULT_FRAME_RATIO,
+            'frame_scale' => self::DEFAULT_FRAME_SCALE,
         ];
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    public static function frameScaleChoices(): array
+    {
+        $choices = [];
+        for ($value = self::MAX_FRAME_SCALE; $value >= self::MIN_FRAME_SCALE; $value -= 15) {
+            $choices[] = $value;
+        }
+        if (!in_array(self::MIN_FRAME_SCALE, $choices, true)) {
+            $choices[] = self::MIN_FRAME_SCALE;
+        }
+
+        return $choices;
+    }
+
+    public static function normalizeFrameScale($value): int
+    {
+        if (!is_numeric($value)) {
+            return self::DEFAULT_FRAME_SCALE;
+        }
+        $scale = (int)round(((float)$value) / self::FRAME_SCALE_STEP) * self::FRAME_SCALE_STEP;
+
+        return max(self::MIN_FRAME_SCALE, min(self::MAX_FRAME_SCALE, $scale));
     }
 
     /**
@@ -240,10 +284,20 @@ class GalleryPresentation
             $viewerDelay = $defaults['viewer_delay'];
         }
 
+        $frameRatio = (string)($raw['frame_ratio'] ?? $defaults['frame_ratio']);
+        if (!array_key_exists($frameRatio, self::FRAME_RATIOS)) {
+            $frameRatio = $defaults['frame_ratio'];
+        }
+        $frameScale = array_key_exists('frame_scale', $raw)
+            ? self::normalizeFrameScale($raw['frame_scale'])
+            : $defaults['frame_scale'];
+
         return [
             'story_format' => $storyFormat,
             'show_captions' => $showCaptions,
             'viewer_delay' => $viewerDelay,
+            'frame_ratio' => $frameRatio,
+            'frame_scale' => $frameScale,
         ];
     }
 

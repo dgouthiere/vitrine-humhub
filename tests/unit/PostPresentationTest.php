@@ -15,7 +15,7 @@ class PostPresentationTest extends TestCase
         $options = PostPresentation::presentationOptions();
 
         $this->assertSame('classic', array_key_first($options));
-        $this->assertCount(16, $options);
+        $this->assertCount(17, $options);
         foreach (GalleryPresentation::options() as $key => $option) {
             $this->assertArrayHasKey($key, $options);
             $this->assertSame($option['label'], $options[$key]['label']);
@@ -31,6 +31,26 @@ class PostPresentationTest extends TestCase
         $this->assertSame('grid', PostPresentation::normalizePresentation('grid'));
         $this->assertSame('masonry', PostPresentation::normalizePresentation('mosaic'));
         $this->assertSame('text_image', PostPresentation::normalizePresentation('text_image'));
+    }
+
+    public function testFeaturedPresentationOptionsIncludeClassicCardAndSharedModes(): void
+    {
+        $options = PostPresentation::featuredPresentationOptions();
+
+        $this->assertSame('classic', array_key_first($options));
+        $this->assertCount(17, $options);
+        $this->assertSame('Classique (encart vedette)', $options['classic']['label']);
+        foreach (GalleryPresentation::options() as $key => $option) {
+            $this->assertArrayHasKey($key, $options);
+            $this->assertSame($option['label'], $options[$key]['label']);
+        }
+
+        $this->assertSame('classic', PostPresentation::normalizeFeaturedPresentation(null));
+        $this->assertSame('classic', PostPresentation::normalizeFeaturedPresentation(''));
+        $this->assertSame('classic', PostPresentation::normalizeFeaturedPresentation('unknown'));
+        $this->assertSame('classic', PostPresentation::normalizeFeaturedPresentation('classic'));
+        $this->assertSame('text_image_frame', PostPresentation::normalizeFeaturedPresentation('text_image_frame'));
+        $this->assertSame('masonry', PostPresentation::normalizeFeaturedPresentation('mosaic'));
     }
 
     public function testFeaturedImageWidthNormalization(): void

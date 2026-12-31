@@ -9,7 +9,6 @@ use humhub\modules\gallery_plus\components\GalleryFilterEvent;
 use humhub\modules\gallery_plus\components\GalleryImageFormEvent;
 use humhub\modules\gallery_plus\models\GalleryImage;
 use humhub\modules\post\models\Post;
-use humhub\modules\space\widgets\Menu;
 use humhub\modules\ui\menu\MenuLink;
 use humhub\modules\user\widgets\AccountTopMenu;
 use humhub\modules\vitrine\components\CandidatePhotoService;
@@ -256,40 +255,6 @@ class Events
         // The showcase is a standalone page: load it outside HumHub's PJAX shell.
         $entry->setPjaxEnabled(false);
         $menu->addEntry($entry);
-
-        if (VitrineAccess::canManage()) {
-            $builderEntry = new MenuLink([
-                'label' => 'Constructeur Vitrine',
-                'url' => Url::to(['/vitrine/admin']),
-                'icon' => 'cubes',
-                'sortOrder' => 451,
-                'isActive' => $isVitrineAdmin,
-            ]);
-            // The builder uses the admin layout: do not swap it into the space PJAX shell.
-            $builderEntry->setPjaxEnabled(false);
-            $menu->addEntry($builderEntry);
-        }
-    }
-
-    public static function onSpaceMenuInit($event)
-    {
-        if (!VitrineAccess::canManage()) {
-            return;
-        }
-
-        /* @var Menu $menu */
-        $menu = $event->sender;
-        $adminUrl = Url::to(['/vitrine/admin']);
-        $entry = new MenuLink([
-            'label' => 'Constructeur Vitrine',
-            'url' => $adminUrl,
-            'icon' => 'cubes',
-            'sortOrder' => 9100,
-            'isActive' => ControllerHelper::isActivePath('vitrine'),
-        ]);
-        // The builder uses the admin layout: do not swap it into the space PJAX shell.
-        $entry->setPjaxEnabled(false);
-        $menu->addEntry($entry);
     }
 
     public static function onAdminMenuInit($event)
@@ -301,8 +266,8 @@ class Events
         /* @var AdminMenu $menu */
         $menu = $event->sender;
         $entry = new MenuLink([
-            'id' => 'vitrine-builder',
-            'label' => 'Constructeur Vitrine',
+            'id' => 'vitrine-hub',
+            'label' => 'Vitrine & Galeries',
             'url' => Url::to(['/vitrine/admin']),
             'icon' => 'cubes',
             'sortOrder' => 1100,

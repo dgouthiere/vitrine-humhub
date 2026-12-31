@@ -25,7 +25,7 @@ if ($align === 'center') {
     $sectionClass .= ' vt-section--align-center';
 }
 ?>
-<section class="<?= Html::encode($sectionClass) ?>">
+<section class="<?= Html::encode($sectionClass) ?>" data-vt-container-id="<?= (int)($container['id'] ?? 0) ?>">
     <?php if ($eyebrow !== ''): ?>
         <div class="vt-eyebrow"><?= Html::encode($eyebrow) ?></div>
     <?php endif; ?>

@@ -86,10 +86,15 @@ $renderPhoto = static function (array $image, string $extraClass = '', string $e
     return $html;
 };
 
-if ($mode === 'text_image') {
+if ($mode === 'text_image' || $mode === 'text_image_frame') {
     $hasRichText = $textBodyHtml !== null && trim((string)$textBodyHtml) !== '';
     $sideText = $textBody !== null ? trim((string)$textBody) : $intro;
     $hasSideText = $hasRichText || $sideText !== '';
+    $frameRatio = (string)($presentationOptions['frame_ratio'] ?? GalleryPresentation::DEFAULT_FRAME_RATIO);
+    if (!array_key_exists($frameRatio, GalleryPresentation::FRAME_RATIOS)) {
+        $frameRatio = GalleryPresentation::DEFAULT_FRAME_RATIO;
+    }
+    $frameScale = GalleryPresentation::normalizeFrameScale($presentationOptions['frame_scale'] ?? GalleryPresentation::DEFAULT_FRAME_SCALE);
     ?>
     <div
         class="vt-text-image vt-text-image--<?= Html::encode($hasSideText ? $textSide : 'media-only') ?>"
@@ -107,11 +112,24 @@ if ($mode === 'text_image') {
             </div>
         <?php endif; ?>
         <div class="vt-text-image__media">
-            <div class="vt-masonry vt-text-image__gallery">
-                <?php foreach ($images as $image): ?>
-                    <?= $renderPhoto($image, 'vt-masonry__item', '', false, 'thumb') ?>
-                <?php endforeach; ?>
-            </div>
+            <?php if ($mode === 'text_image_frame'): ?>
+                <div
+                    class="vt-frame-gallery vt-frame-gallery--<?= Html::encode($frameRatio) ?>"
+                    data-frame-ratio="<?= Html::encode($frameRatio) ?>"
+                    data-frame-scale="<?= (int)$frameScale ?>"
+                    style="--vt-frame-scale: <?= Html::encode((string)($frameScale / 100)) ?>;"
+                >
+                    <?php foreach ($images as $image): ?>
+                        <figure class="vt-frame-gallery__frame"><?= $renderPhoto($image, 'vt-frame-gallery__photo', '', false, 'thumb') ?></figure>
+                    <?php endforeach; ?>
+                </div>
+            <?php else: ?>
+                <div class="vt-masonry vt-text-image__gallery">
+                    <?php foreach ($images as $image): ?>
+                        <?= $renderPhoto($image, 'vt-masonry__item', '', false, 'thumb') ?>
+                    <?php endforeach; ?>
+                </div>
+            <?php endif; ?>
         </div>
     </div>
     <?php

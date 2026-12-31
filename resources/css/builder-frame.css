@@ -1,0 +1,37 @@
+/* Public page embedded inside the Vitrine builder preview iframe */
+body.vt-builder-frame .vt-preview-banner {
+    display: none !important;
+}
+
+body.vt-builder-frame.vt-builder-editing [data-vt-container-id] {
+    cursor: pointer;
+}
+
+body.vt-builder-frame.vt-builder-editing [data-vt-container-id]:hover {
+    outline: 1px dashed rgba(47, 127, 182, .65);
+    outline-offset: 4px;
+}
+
+body.vt-builder-frame.vt-builder-editing [data-vt-container-id].vt-builder-selected {
+    outline: 2px solid #2f7fb6;
+    outline-offset: 4px;
+}
+
+body.vt-builder-frame.vt-builder-editing [data-vt-container-id].vt-builder-selected.vt-builder-ghost {
+    outline-style: dashed;
+    background-color: #f5f9fc;
+}
+
+body.vt-builder-frame.vt-builder-previewing [data-vt-container-id] {
+    outline: none !important;
+    cursor: auto;
+}
+
+body.vt-builder-frame.vt-builder-format-mobile {
+    background: #eef1f4;
+}
+
+/* Leave room for the preview frame scrollbar */
+body.vt-builder-frame {
+    overflow-y: auto;
+}

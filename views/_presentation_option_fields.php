@@ -15,7 +15,8 @@ $options = GalleryPresentation::normalizePresentationOptions($presentationOption
 $currentMode = (string)$currentMode;
 $showStory = $currentMode === 'story';
 $showViewer = $currentMode === 'viewer';
-$wrapperVisible = $showStory || $showViewer;
+$showFrame = $currentMode === GalleryPresentation::TEXT_IMAGE_FRAME_MODE;
+$wrapperVisible = $showStory || $showViewer || $showFrame;
 ?>
 <div
     class="row g-3 mt-1"
@@ -44,6 +45,33 @@ $wrapperVisible = $showStory || $showViewer;
             </div>
             <div class="col-md-3 d-flex align-items-end">
                 <div class="form-text mb-2">Options du mode « Récit vertical ».</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-12" data-vt-presentation-option="text_image_frame" <?= $showFrame ? '' : 'hidden' ?>>
+        <div class="row g-3">
+            <div class="col-md-4">
+                <label class="form-label" for="<?= Html::encode($idPrefix) ?>-frame-ratio">Format du cadre</label>
+                <select class="form-select" id="<?= Html::encode($idPrefix) ?>-frame-ratio" name="<?= Html::encode($namePrefix) ?>[frame_ratio]">
+                    <?php foreach (GalleryPresentation::FRAME_RATIOS as $ratioKey => $ratioLabel): ?>
+                        <option value="<?= Html::encode($ratioKey) ?>" <?= $options['frame_ratio'] === $ratioKey ? 'selected' : '' ?>>
+                            <?= Html::encode($ratioLabel) ?>
+                        </option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label" for="<?= Html::encode($idPrefix) ?>-frame-scale">Taille de l’image dans le cadre</label>
+                <select class="form-select" id="<?= Html::encode($idPrefix) ?>-frame-scale" name="<?= Html::encode($namePrefix) ?>[frame_scale]">
+                    <?php foreach (GalleryPresentation::frameScaleChoices() as $scaleChoice): ?>
+                        <option value="<?= (int)$scaleChoice ?>" <?= (int)$options['frame_scale'] === (int)$scaleChoice ? 'selected' : '' ?>>
+                            <?= (int)$scaleChoice ?> %
+                        </option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
+            <div class="col-md-4 d-flex align-items-end">
+                <div class="form-text mb-2">L’image est entièrement affichée dans le cadre, ratio d’origine conservé (jamais recadrée). « Auto » fait épouser le format de l’image au cadre.</div>
             </div>
         </div>
     </div>

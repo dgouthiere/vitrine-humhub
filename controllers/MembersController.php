@@ -33,7 +33,7 @@ class MembersController extends Controller
     public function actionRandom()
     {
         $items = array_values(array_filter(
-            MemberService::publishedProfilePresentations(),
+            MemberService::publishedProfilePresentations(true),
             static function (array $item): bool {
                 return trim((string)$item['profile']->slug) !== '';
             },
@@ -54,7 +54,7 @@ class MembersController extends Controller
     public function actionView($slug)
     {
         $slug = strtolower(trim((string)$slug));
-        $items = MemberService::publishedProfilePresentations();
+        $items = MemberService::publishedProfilePresentations(true);
         $currentIndex = null;
 
         foreach ($items as $index => $item) {

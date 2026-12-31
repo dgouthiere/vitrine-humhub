@@ -7,12 +7,12 @@ use humhub\modules\vitrine\components\MemberService;
 
 $settings = is_array($container['settings'] ?? null) ? $container['settings'] : [];
 $content = is_array($container['content'] ?? null) ? $container['content'] : [];
-$width = in_array($settings['width'] ?? 'wide', ['normal', 'wide'], true) ? ($settings['width'] ?? 'wide') : 'wide';
+$width = in_array($settings['width'] ?? 'wide', ['narrow', 'normal', 'wide'], true) ? ($settings['width'] ?? 'wide') : 'wide';
 $title = trim((string)($content['title'] ?? ''));
 $subtitle = trim((string)($content['subtitle'] ?? ''));
 $members = is_array($content['members'] ?? null) ? $content['members'] : [];
 ?>
-<section class="vt-section vt-section--<?= Html::encode($width) ?>">
+<section class="vt-section vt-section--<?= Html::encode($width) ?>" data-vt-container-id="<?= (int)($container['id'] ?? 0) ?>">
     <?php if ($title !== '' || $subtitle !== ''): ?>
         <div class="vt-section__head">
             <div>

@@ -21,6 +21,10 @@ use yii\helpers\Inflector;
  * @property int $show_other_images
  * @property string|null $category
  * @property int $featured_image_width
+ * @property string $featured_presentation
+ * @property string $featured_text_side
+ * @property int $featured_text_width
+ * @property string|null $featured_presentation_options
  * @property string $slug
  * @property string|null $created_at
  * @property string|null $updated_at
@@ -31,6 +35,8 @@ class PostPresentation extends ActiveRecord
 {
     public const PRESENTATION_CLASSIC = 'classic';
     public const DEFAULT_PRESENTATION = self::PRESENTATION_CLASSIC;
+    public const FEATURED_PRESENTATION_CLASSIC = 'classic';
+    public const DEFAULT_FEATURED_PRESENTATION = self::FEATURED_PRESENTATION_CLASSIC;
 
     public const DEFAULT_FEATURED_IMAGE_WIDTH = 30;
     public const MIN_FEATURED_IMAGE_WIDTH = 15;
@@ -87,6 +93,36 @@ class PostPresentation extends ActiveRecord
         }
 
         return self::PRESENTATION_CLASSIC;
+    }
+
+    /**
+     * Catalogue of the featured block (« La Une ») of the Journal page: the
+     * contextual classic teaser card plus the 16 shared presentation modes.
+     *
+     * @return array<string, array{label: string, description: string}>
+     */
+    public static function featuredPresentationOptions(): array
+    {
+        return [
+            self::FEATURED_PRESENTATION_CLASSIC => [
+                'label' => 'Classique (encart vedette)',
+                'description' => 'L’encart de tête du Journal : couverture, titre, extrait et lien vers l’article.',
+            ],
+        ] + GalleryPresentation::options();
+    }
+
+    public static function normalizeFeaturedPresentation($value): string
+    {
+        $value = trim((string)$value);
+        if ($value === '' || $value === self::FEATURED_PRESENTATION_CLASSIC) {
+            return self::FEATURED_PRESENTATION_CLASSIC;
+        }
+
+        if (in_array($value, GalleryPresentation::allowedKeys(), true)) {
+            return GalleryPresentation::normalize($value, GalleryPresentation::DEFAULT_MODE);
+        }
+
+        return self::FEATURED_PRESENTATION_CLASSIC;
     }
 
     public static function featuredImageWidthOptions(): array
@@ -148,6 +184,10 @@ class PostPresentation extends ActiveRecord
             'text_width' => GalleryPresentation::DEFAULT_TEXT_WIDTH,
             'presentation_options' => GalleryPresentation::encodePresentationOptions([]),
             'featured_image_width' => self::DEFAULT_FEATURED_IMAGE_WIDTH,
+            'featured_presentation' => self::DEFAULT_FEATURED_PRESENTATION,
+            'featured_text_side' => GalleryPresentation::DEFAULT_TEXT_SIDE,
+            'featured_text_width' => GalleryPresentation::DEFAULT_TEXT_WIDTH,
+            'featured_presentation_options' => GalleryPresentation::encodePresentationOptions([]),
             'show_other_images' => 1,
             'slug' => self::uniqueSlug((string)$post->title, (int)$post->id),
         ]);
@@ -170,6 +210,22 @@ class PostPresentation extends ActiveRecord
     public function getPresentationOptionsArray(): array
     {
         return GalleryPresentation::decodePresentationOptions($this->presentation_options);
+    }
+
+    /**
+     * @param array<string, mixed> $options
+     */
+    public function setFeaturedPresentationOptionsArray(array $options): void
+    {
+        $this->featured_presentation_options = GalleryPresentation::encodePresentationOptions($options);
+    }
+
+    /**
+     * @return array{story_format: string, show_captions: int, viewer_delay: int, frame_ratio: string, frame_scale: int}
+     */
+    public function getFeaturedPresentationOptionsArray(): array
+    {
+        return GalleryPresentation::decodePresentationOptions($this->featured_presentation_options);
     }
 
     /**
@@ -215,11 +271,14 @@ class PostPresentation extends ActiveRecord
     {
         return [
             [['post_id'], 'required'],
-            [['post_id', 'cover_file_id', 'text_width', 'featured_image_width', 'show_other_images'], 'integer'],
+            [['post_id', 'cover_file_id', 'text_width', 'featured_image_width', 'featured_text_width', 'show_other_images'], 'integer'],
             [['show_other_images'], 'boolean'],
             [['presentation'], 'in', 'range' => array_keys(self::presentationOptions())],
             [['text_side'], 'in', 'range' => array_keys(GalleryPresentation::textSideOptions())],
             [['text_width'], 'integer', 'min' => GalleryPresentation::MIN_TEXT_WIDTH, 'max' => GalleryPresentation::MAX_TEXT_WIDTH],
+            [['featured_presentation'], 'in', 'range' => array_keys(self::featuredPresentationOptions())],
+            [['featured_text_side'], 'in', 'range' => array_keys(GalleryPresentation::textSideOptions())],
+            [['featured_text_width'], 'integer', 'min' => GalleryPresentation::MIN_TEXT_WIDTH, 'max' => GalleryPresentation::MAX_TEXT_WIDTH],
             [['featured_image_width'], 'integer', 'min' => self::MIN_FEATURED_IMAGE_WIDTH, 'max' => self::MAX_FEATURED_IMAGE_WIDTH],
             [['category'], 'in', 'range' => array_keys(self::CATEGORIES), 'message' => 'Catégorie inconnue.'],
             [['slug'], 'trim'],
@@ -227,7 +286,7 @@ class PostPresentation extends ActiveRecord
             [['slug'], 'string', 'max' => 160],
             [['slug'], 'match', 'pattern' => '/^[a-z0-9]+(?:-[a-z0-9]+)*$/', 'message' => 'L’identifiant ne peut contenir que des minuscules, des chiffres et des tirets.'],
             [['slug'], 'unique'],
-            [['category', 'presentation_options', 'image_file_ids'], 'safe'],
+            [['category', 'presentation_options', 'featured_presentation_options', 'image_file_ids'], 'safe'],
         ];
     }
 
@@ -239,6 +298,12 @@ class PostPresentation extends ActiveRecord
         $this->featured_image_width = self::normalizeFeaturedImageWidth($this->featured_image_width);
         $this->presentation_options = GalleryPresentation::encodePresentationOptions(
             GalleryPresentation::normalizePresentationOptions($this->presentation_options)
+        );
+        $this->featured_presentation = self::normalizeFeaturedPresentation($this->featured_presentation ?? null);
+        $this->featured_text_side = GalleryPresentation::normalizeTextSide($this->featured_text_side ?? null);
+        $this->featured_text_width = GalleryPresentation::normalizeTextWidth($this->featured_text_width ?? null);
+        $this->featured_presentation_options = GalleryPresentation::encodePresentationOptions(
+            GalleryPresentation::normalizePresentationOptions($this->featured_presentation_options)
         );
         $this->category = trim((string)$this->category);
         if ($this->category === '') {

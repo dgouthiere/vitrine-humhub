@@ -14,6 +14,7 @@ class VitrineComposerAsset extends AssetBundle
 
     public $depends = [
         VitrineAsset::class,
+        VitrinePresentationAsset::class,
     ];
 
     public $js = [

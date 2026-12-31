@@ -11,7 +11,7 @@
     var initBooks = window.VitrineRuntime.initBooks;
 
     function initPhotoComposers() {
-        var MODE_KEYS = ['row', 'carousel', 'masonry', 'grid', 'vellum', 'vellum_grid', 'film', 'polaroid', 'fan', 'text_image', 'editorial', 'story', 'viewer', 'stack', 'book', 'classic'];
+        var MODE_KEYS = ['row', 'carousel', 'masonry', 'grid', 'vellum', 'vellum_grid', 'film', 'polaroid', 'fan', 'text_image', 'text_image_frame', 'editorial', 'story', 'viewer', 'stack', 'book', 'classic'];
         var HORIZONTAL_MODES = ['row', 'carousel', 'film', 'polaroid', 'fan'];
 
         function canonicalMode(value) {
@@ -44,6 +44,22 @@
             return Math.max(20, Math.min(80, width));
         }
 
+        var FRAME_RATIOS = ['auto', 'landscape', 'square', 'portrait'];
+
+        function normalizeFrameRatio(value) {
+            value = String(value || '');
+            return FRAME_RATIOS.indexOf(value) !== -1 ? value : 'landscape';
+        }
+
+        function normalizeFrameScale(value) {
+            var scale = parseInt(value, 10);
+            if (!isFinite(scale)) {
+                return 100;
+            }
+            scale = Math.round(scale / 5) * 5;
+            return Math.max(30, Math.min(100, scale));
+        }
+
         document.querySelectorAll('[data-vt-photo-composer]').forEach(function (root) {
             if (root.dataset.vtComposerInitialized === '1') {
                 return;
@@ -51,7 +67,15 @@
             root.dataset.vtComposerInitialized = '1';
 
             var ribbon = root.querySelector('[data-vt-composer-ribbon]');
+            var previewTargetSelector = root.getAttribute('data-preview-target') || '';
             var previewWrap = root.querySelector('[data-vt-composer-preview]');
+            if (previewTargetSelector && previewWrap) {
+                var previewTargetEl = document.querySelector(previewTargetSelector);
+                var previewSectionEl = root.querySelector('.vt-photo-composer__preview-section');
+                if (previewTargetEl && previewSectionEl) {
+                    previewTargetEl.appendChild(previewSectionEl);
+                }
+            }
             var pageEl = root.querySelector('[data-vt-composer-page]');
             var inputsWrap = root.querySelector('[data-vt-composer-inputs]');
             var selectedCountEl = root.querySelector('[data-vt-composer-selected-count]');
@@ -92,6 +116,8 @@
             var storyFormatInput = root.getAttribute('data-story-format-input') ? document.querySelector(root.getAttribute('data-story-format-input')) : null;
             var showCaptionsInput = root.getAttribute('data-show-captions-input') ? document.querySelector(root.getAttribute('data-show-captions-input')) : null;
             var viewerDelayInput = root.getAttribute('data-viewer-delay-input') ? document.querySelector(root.getAttribute('data-viewer-delay-input')) : null;
+            var frameRatioInput = root.getAttribute('data-frame-ratio-input') ? document.querySelector(root.getAttribute('data-frame-ratio-input')) : null;
+            var frameScaleInput = root.getAttribute('data-frame-scale-input') ? document.querySelector(root.getAttribute('data-frame-scale-input')) : null;
             var filterAuthor = root.querySelector('[data-vt-photo-filter-author]');
             var filterColor = root.querySelector('[data-vt-photo-filter-color]');
             var filterFormat = root.querySelector('[data-vt-photo-filter-format]');
@@ -120,6 +146,7 @@
             }
 
             var mode = normalizeMode(root.getAttribute('data-mode'), defaultMode);
+            var ghostMode = null;
             var columns = parseInt(root.getAttribute('data-columns') || '3', 10) || 3;
             var width = root.getAttribute('data-width') || 'wide';
             var intro = introInput ? String(introInput.value || '') : String(root.getAttribute('data-intro') || '');
@@ -133,6 +160,8 @@
             if ([0, 3, 5, 8].indexOf(viewerDelay) === -1) {
                 viewerDelay = 0;
             }
+            var frameRatio = normalizeFrameRatio(root.getAttribute('data-frame-ratio'));
+            var frameScale = normalizeFrameScale(root.getAttribute('data-frame-scale'));
             var dragId = null;
             var dragSource = null;
             var dropTargetId = null;
@@ -143,7 +172,7 @@
             var statusTimer = null;
 
             function readExternalControls() {
-                if (modeSelect) {
+                if (modeSelect && !ghostMode) {
                     var raw = String(modeSelect.value || 'default');
                     mode = raw === 'default' ? defaultMode : normalizeMode(raw, defaultMode);
                 }
@@ -181,6 +210,12 @@
                     if ([0, 3, 5, 8].indexOf(viewerDelay) === -1) {
                         viewerDelay = 0;
                     }
+                }
+                if (frameRatioInput) {
+                    frameRatio = normalizeFrameRatio(frameRatioInput.value);
+                }
+                if (frameScaleInput) {
+                    frameScale = normalizeFrameScale(frameScaleInput.value);
                 }
             }
 
@@ -504,12 +539,29 @@
 
                 var media = document.createElement('div');
                 media.className = 'vt-text-image__media';
+                var isFrame = mode === 'text_image_frame';
                 var gallery = document.createElement('div');
-                gallery.className = 'vt-masonry vt-text-image__gallery';
+                if (isFrame) {
+                    gallery.className = 'vt-frame-gallery vt-frame-gallery--' + frameRatio;
+                    gallery.style.setProperty('--vt-frame-scale', String(frameScale / 100));
+                    gallery.setAttribute('data-frame-ratio', frameRatio);
+                    gallery.setAttribute('data-frame-scale', String(frameScale));
+                } else {
+                    gallery.className = 'vt-masonry vt-text-image__gallery';
+                }
                 selected.forEach(function (id, index) {
-                    var item = createItem(id, index, 'vt-masonry__item', '');
+                    var item = isFrame
+                        ? createItem(id, index, 'vt-frame-gallery__photo', '')
+                        : createItem(id, index, 'vt-masonry__item', '');
                     if (item) {
-                        gallery.appendChild(item);
+                        if (isFrame) {
+                            var frame = document.createElement('figure');
+                            frame.className = 'vt-frame-gallery__frame';
+                            frame.appendChild(item);
+                            gallery.appendChild(frame);
+                        } else {
+                            gallery.appendChild(item);
+                        }
                     }
                 });
                 media.appendChild(gallery);
@@ -529,6 +581,11 @@
                 var hasText = !!wrapper.querySelector('.vt-text-image__text');
                 wrapper.className = 'vt-text-image vt-text-image--' + (hasText ? textSide : 'media-only');
                 wrapper.style.setProperty('--vt-text-width', textWidth + '%');
+                var frameGallery = wrapper.querySelector('.vt-frame-gallery');
+                if (frameGallery) {
+                    frameGallery.style.setProperty('--vt-frame-scale', String(frameScale / 100));
+                    frameGallery.setAttribute('data-frame-scale', String(frameScale));
+                }
             }
 
             function createStoryElement() {
@@ -773,7 +830,7 @@
                     return;
                 }
                 previewWrap.innerHTML = '';
-                previewWrap.className = 'vt-photo-composer__preview';
+                previewWrap.className = 'vt-photo-composer__preview' + (ghostMode ? ' is-ghost-preview' : '');
                 if (pageEl) {
                     pageEl.className = 'vt-photo-composer__page vt-photo-composer__page--' + (width === 'normal' ? 'normal' : 'wide');
                 }
@@ -797,18 +854,18 @@
                 var container;
                 var horizontal = isHorizontalMode(mode);
 
-                if (mode !== 'editorial' && mode !== 'text_image' && introOutsideEditorial && intro.trim() !== '') {
+                if (mode !== 'editorial' && mode !== 'text_image' && mode !== 'text_image_frame' && introOutsideEditorial && intro.trim() !== '') {
                     var introBlock = document.createElement('p');
                     introBlock.className = 'vt-series-intro';
                     introBlock.textContent = intro.trim();
                     previewWrap.appendChild(introBlock);
                 }
 
-                if (composerContext === 'article' && mode !== 'text_image' && intro.trim() !== '') {
+                if (composerContext === 'article' && mode !== 'text_image' && mode !== 'text_image_frame' && intro.trim() !== '') {
                     previewWrap.appendChild(createArticleBodyElement());
                 }
 
-                if (mode === 'text_image') {
+                if (mode === 'text_image' || mode === 'text_image_frame') {
                     container = createTextImageElement();
                     horizontal = false;
                 } else if (composerContext === 'article' && mode === 'classic') {
@@ -1186,6 +1243,7 @@
                     if (composerContext === 'article'
                         || mode === 'editorial'
                         || mode === 'text_image'
+                        || mode === 'text_image_frame'
                         || introOutsideEditorial) {
                         renderPreview();
                     } else if (composerContext === 'page') {
@@ -1193,21 +1251,21 @@
                     }
                 });
             }
-            [textSideInput, textWidthInput].forEach(function (input) {
+            [textSideInput, textWidthInput, frameScaleInput].forEach(function (input) {
                 if (input) {
                     bindLiveControl(input, function () {
                         readExternalControls();
-                        if (mode === 'text_image') {
+                        if (mode === 'text_image' || mode === 'text_image_frame') {
                             updateTextImageLayout();
                         }
                     });
                 }
             });
-            [storyFormatInput, showCaptionsInput, viewerDelayInput].forEach(function (input) {
+            [storyFormatInput, showCaptionsInput, viewerDelayInput, frameRatioInput].forEach(function (input) {
                 if (input) {
                     bindLiveControl(input, function () {
                         readExternalControls();
-                        if (mode === 'story' || mode === 'viewer') {
+                        if (mode === 'story' || mode === 'viewer' || mode === 'text_image_frame') {
                             renderPreview();
                         }
                     });
@@ -1407,6 +1465,24 @@
 
             readExternalControls();
             renderPreview();
+
+            root._vtSetPreviewMode = function (value) {
+                var raw = String(value || '');
+                if (raw !== '') {
+                    ghostMode = normalizeMode(raw, defaultMode);
+                    mode = ghostMode;
+                } else {
+                    ghostMode = null;
+                    readExternalControls();
+                }
+                previewWrap.classList.toggle('is-ghost-preview', !!ghostMode);
+                if (ghostMode) {
+                    previewWrap.setAttribute('data-vt-ghost-label', 'Fantôme');
+                } else {
+                    previewWrap.removeAttribute('data-vt-ghost-label');
+                }
+                renderPreview();
+            };
         });
     }
 

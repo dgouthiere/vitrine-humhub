@@ -2,6 +2,7 @@
 
 use humhub\helpers\Html;
 use humhub\modules\vitrine\assets\VitrineAsset;
+use humhub\modules\vitrine\assets\VitrineBuilderAsset;
 use humhub\modules\vitrine\models\Page;
 use yii\helpers\Url;
 
@@ -9,20 +10,25 @@ use yii\helpers\Url;
 /* @var $pageChanges array<int, array{items: array<int, array<string, mixed>>, oldest_at: string|null, has_changes: bool}> */
 
 VitrineAsset::register($this);
+VitrineBuilderAsset::register($this);
 $csrf = Html::hiddenInput(Yii::$app->request->csrfParam, Yii::$app->request->csrfToken);
 ?>
+<div class="vtb-app vtb-root-app">
+    <?= $this->render('_vtb_hub_bar', ['activeTab' => 'pages']) ?>
+    <main class="vtb-root-main">
+        <div class="vtb-root-wrap">
+            <div class="vtb-root-crumbs">
+                <?= $this->render('@vitrine/views/_workbench_crumbs', ['crumbs' => [
+                    ['label' => 'Vitrine', 'current' => true],
+                ]]) ?>
+            </div>
+            <h1 class="vtb-root-title">Pages du site public</h1>
 <div class="vt-admin">
     <div class="panel panel-default">
-        <div class="panel-heading">
-            <strong>Vitrine</strong> — pages du site public
-        </div>
         <div class="panel-body">
             <div class="vt-admin-toolbar">
                 <div class="d-flex flex-wrap gap-2 align-items-center">
                     <a class="btn btn-primary" href="<?= Html::encode(Url::to(['/vitrine/admin/edit'])) ?>">Nouvelle page</a>
-                    <a class="btn btn-light" href="<?= Html::encode(Url::to(['/vitrine/admin/members'])) ?>">Membres</a>
-                    <a class="btn btn-light" href="<?= Html::encode(Url::to(['/vitrine/admin/media-usage'])) ?>">Historique médias</a>
-                    <a class="btn btn-light" href="<?= Html::encode(Url::to(['/vitrine/config'])) ?>">Réglages</a>
                     <span class="text-body-secondary small" data-vt-sort-status hidden>Enregistrement de l’ordre…</span>
                 </div>
                 <div class="d-flex flex-wrap gap-2">
@@ -119,4 +125,7 @@ $csrf = Html::hiddenInput(Yii::$app->request->csrfParam, Yii::$app->request->csr
             <?php endif; ?>
         </div>
     </div>
+</div>
+        </div>
+    </main>
 </div>

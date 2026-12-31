@@ -85,6 +85,10 @@ $idPrefix = 'vt-series';
                     'storyFormatInputSelector' => '#' . $idPrefix . '-story-format',
                     'showCaptionsInputSelector' => '#' . $idPrefix . '-show-captions',
                     'viewerDelayInputSelector' => '#' . $idPrefix . '-viewer-delay',
+                    'frameRatioInputSelector' => '#' . $idPrefix . '-frame-ratio',
+                    'frameRatio' => (string)($presentationOptions['frame_ratio'] ?? GalleryPresentation::DEFAULT_FRAME_RATIO),
+                    'frameScaleInputSelector' => '#' . $idPrefix . '-frame-scale',
+                    'frameScale' => (int)($presentationOptions['frame_scale'] ?? GalleryPresentation::DEFAULT_FRAME_SCALE),
                     'context' => 'member_series',
                 ]) ?>
 

@@ -80,7 +80,18 @@ class PhotoComposer extends Widget
 
     public ?string $viewerDelayInputSelector = null;
 
+    public ?string $frameRatioInputSelector = null;
+
+    public string $frameRatio = GalleryPresentation::DEFAULT_FRAME_RATIO;
+
+    public ?string $frameScaleInputSelector = null;
+
+    public int $frameScale = GalleryPresentation::DEFAULT_FRAME_SCALE;
+
     public bool $stripDefaultMode = false;
+
+    /** Optional selector: moves the preview section into another container (workbench layout). */
+    public ?string $previewTargetSelector = null;
 
     public function run(): string
     {
@@ -145,7 +156,12 @@ class PhotoComposer extends Widget
             'storyFormatInputSelector' => $this->storyFormatInputSelector,
             'showCaptionsInputSelector' => $this->showCaptionsInputSelector,
             'viewerDelayInputSelector' => $this->viewerDelayInputSelector,
+            'frameRatioInputSelector' => $this->frameRatioInputSelector,
+            'frameRatio' => array_key_exists($this->frameRatio, GalleryPresentation::FRAME_RATIOS) ? $this->frameRatio : GalleryPresentation::DEFAULT_FRAME_RATIO,
+            'frameScaleInputSelector' => $this->frameScaleInputSelector,
+            'frameScale' => GalleryPresentation::normalizeFrameScale($this->frameScale),
             'stripDefaultMode' => $this->stripDefaultMode,
+            'previewTargetSelector' => $this->previewTargetSelector,
         ]);
     }
 }

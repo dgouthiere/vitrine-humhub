@@ -360,6 +360,10 @@ class BlogService
             'presentation_options' => $presentation->getPresentationOptionsArray(),
             'text_side' => GalleryPresentation::normalizeTextSide($presentation->text_side ?? null),
             'text_width' => GalleryPresentation::normalizeTextWidth($presentation->text_width ?? null),
+            'featured_presentation' => PostPresentation::normalizeFeaturedPresentation($presentation->featured_presentation ?? null),
+            'featured_presentation_options' => $presentation->getFeaturedPresentationOptionsArray(),
+            'featured_text_side' => GalleryPresentation::normalizeTextSide($presentation->featured_text_side ?? null),
+            'featured_text_width' => GalleryPresentation::normalizeTextWidth($presentation->featured_text_width ?? null),
             'featured_image_width' => PostPresentation::normalizeFeaturedImageWidth($presentation->featured_image_width),
             'show_excerpt' => 0,
         ];
@@ -445,7 +449,13 @@ class BlogService
 
         $featured = null;
         if ($page === 1 && !empty($articles)) {
+            $featuredEntry = array_shift($rows);
             $featured = array_shift($articles);
+            // A custom featured gabarit renders the full article inside the
+            // « La Une » block: load its body and gallery for the presentation.
+            if (($featured['featured_presentation'] ?? PostPresentation::FEATURED_PRESENTATION_CLASSIC) !== PostPresentation::FEATURED_PRESENTATION_CLASSIC) {
+                $featured = self::presentArticle($featuredEntry['post'], true, $featuredEntry['presentation']);
+            }
         }
 
         $categories = [
@@ -672,6 +682,12 @@ class BlogService
         $presentation->text_side = GalleryPresentation::normalizeTextSide($data['text_side'] ?? null);
         $presentation->text_width = GalleryPresentation::normalizeTextWidth($data['text_width'] ?? null);
         $presentation->setPresentationOptionsArray((array)($data['presentation_options'] ?? []));
+        $presentation->featured_presentation = PostPresentation::normalizeFeaturedPresentation(
+            $data['featured_presentation'] ?? PostPresentation::DEFAULT_FEATURED_PRESENTATION
+        );
+        $presentation->featured_text_side = GalleryPresentation::normalizeTextSide($data['featured_text_side'] ?? null);
+        $presentation->featured_text_width = GalleryPresentation::normalizeTextWidth($data['featured_text_width'] ?? null);
+        $presentation->setFeaturedPresentationOptionsArray((array)($data['featured_presentation_options'] ?? []));
         $presentation->featured_image_width = PostPresentation::normalizeFeaturedImageWidth(
             $data['featured_image_width'] ?? PostPresentation::DEFAULT_FEATURED_IMAGE_WIDTH
         );

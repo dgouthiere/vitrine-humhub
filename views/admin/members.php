@@ -20,10 +20,9 @@ $profileUserIds = array_map('intval', (array)$profileUserIds);
 $memberChanges = is_array($memberChanges ?? null) ? $memberChanges : [];
 ?>
 <div class="vt-admin">
+    <?= $this->render('@vitrine/views/admin/_hub_tabs') ?>
     <div class="vt-admin-toolbar">
         <div class="d-flex flex-wrap gap-2 align-items-center">
-            <a class="btn btn-sm btn-light" href="<?= Html::encode(Url::to(['/vitrine/admin/index'])) ?>">← Pages de la vitrine</a>
-            <a class="btn btn-sm btn-light" href="<?= Html::encode(Url::to(['/vitrine/config'])) ?>">Réglages</a>
             <span class="text-body-secondary small" data-vt-sort-status hidden>Enregistrement de l’ordre…</span>
         </div>
         <div class="d-flex flex-wrap gap-2">

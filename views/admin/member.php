@@ -29,16 +29,22 @@ $user = $profile->user;
 $canApprove = empty($validationErrors) && $status !== MemberProfile::STATUS_APPROVED;
 $portraitUrl = GalleryPhotoService::portraitUrl((int)$profile->portrait_file_id ?: null, 320);
 $maxSeries = MemberService::maxSeries();
+$embed = !empty($embed);
+$showPreview = !isset($showPreview) || $showPreview;
+$embedParams = $embed ? ['embed' => 1] : [];
+$memberUrl = Url::to(array_merge(['/vitrine/admin/member', 'id' => (int)$profile->id], $embedParams));
+$appearanceUrl = Url::to(array_merge(['/vitrine/admin/member-appearance', 'id' => (int)$profile->id], $embedParams));
 ?>
-<div class="vt-admin">
-    <div class="vt-admin-toolbar">
-        <div class="d-flex flex-wrap gap-2 align-items-center">
-            <a class="btn btn-sm btn-light" href="<?= Html::encode(Url::to(['/vitrine/admin/members'])) ?>">← Membres</a>
+<div class="vt-admin<?= $embed ? ' vt-embed-admin' : '' ?>">
+    <?php if (!$embed): ?>
+        <?= $this->render('@vitrine/views/admin/_hub_tabs') ?>
+        <?= $this->render('_member_return_banner', ['profile' => $profile, 'returnUrl' => $returnUrl ?? null]) ?>
+        <div class="vt-admin-toolbar">
+            <div class="d-flex flex-wrap gap-2 align-items-center">
+                <a class="btn btn-sm btn-light" href="<?= Html::encode(Url::to(['/vitrine/admin/members'])) ?>">← Membres</a>
+            </div>
         </div>
-        <div class="d-flex flex-wrap gap-2">
-            <a class="btn btn-sm btn-light" href="<?= Html::encode(Url::to(['/vitrine/admin/members'])) ?>">Toutes les demandes</a>
-        </div>
-    </div>
+    <?php endif; ?>
 
     <div class="panel panel-default">
         <div class="panel-heading d-flex flex-wrap justify-content-between align-items-center gap-2">
@@ -86,12 +92,12 @@ $maxSeries = MemberService::maxSeries();
             <?php if ($status === MemberProfile::STATUS_SUBMITTED): ?>
                 <div class="d-flex flex-wrap gap-2 align-items-start mb-4">
                     <?php if ($canApprove): ?>
-                        <form method="post" action="<?= Html::encode(Url::to(['/vitrine/admin/approve-member', 'id' => $profile->id])) ?>">
+                        <form method="post" action="<?= Html::encode(Url::to(array_merge(['/vitrine/admin/approve-member', 'id' => (int)$profile->id], $embedParams))) ?>">
                             <?= $csrf ?>
                             <button type="submit" class="btn btn-primary">Valider et publier</button>
                         </form>
                     <?php endif; ?>
-                    <form method="post" action="<?= Html::encode(Url::to(['/vitrine/admin/reject-member', 'id' => $profile->id])) ?>" class="vt-admin-reject-form">
+                    <form method="post" action="<?= Html::encode(Url::to(array_merge(['/vitrine/admin/reject-member', 'id' => (int)$profile->id], $embedParams))) ?>" class="vt-admin-reject-form">
                         <?= $csrf ?>
                         <label class="form-label" for="vt-member-reject-reason">Motif du refus (optionnel)</label>
                         <textarea class="form-control" id="vt-member-reject-reason" name="reason" rows="2" maxlength="500"></textarea>
@@ -108,7 +114,7 @@ $maxSeries = MemberService::maxSeries();
                 <?php $hasPendingChanges = !empty($memberChanges['items']); ?>
                 <?php if (empty($validationErrors)): ?>
                     <div class="d-flex flex-wrap gap-2 align-items-center mb-4">
-                        <form method="post" action="<?= Html::encode(Url::to(['/vitrine/admin/approve-member', 'id' => $profile->id])) ?>">
+                        <form method="post" action="<?= Html::encode(Url::to(array_merge(['/vitrine/admin/approve-member', 'id' => (int)$profile->id], $embedParams))) ?>">
                             <?= $csrf ?>
                             <button type="submit" class="btn <?= $hasPendingChanges ? 'btn-primary' : 'btn-outline-primary' ?>">Republier la présentation</button>
                         </form>
@@ -123,7 +129,7 @@ $maxSeries = MemberService::maxSeries();
                 <?php endif; ?>
             <?php elseif ($canApprove): ?>
                 <div class="d-flex flex-wrap gap-2 align-items-center mb-4">
-                    <form method="post" action="<?= Html::encode(Url::to(['/vitrine/admin/approve-member', 'id' => $profile->id])) ?>">
+                    <form method="post" action="<?= Html::encode(Url::to(array_merge(['/vitrine/admin/approve-member', 'id' => (int)$profile->id], $embedParams))) ?>">
                         <?= $csrf ?>
                         <button type="submit" class="btn btn-primary">Valider et publier</button>
                     </form>
@@ -139,10 +145,10 @@ $maxSeries = MemberService::maxSeries();
             <div class="panel panel-default">
                 <div class="panel-heading d-flex flex-wrap justify-content-between align-items-center gap-2">
                     <strong>Profil du membre</strong>
-                    <a class="btn btn-sm btn-light" href="<?= Html::encode(Url::to(['/vitrine/admin/member-appearance', 'id' => $profile->id])) ?>">Gérer l’apparence</a>
+                    <a class="btn btn-sm btn-light" href="<?= Html::encode($appearanceUrl) ?>">Gérer l'apparence</a>
                 </div>
                 <div class="panel-body">
-                    <form method="post" action="<?= Html::encode(Url::to(['/vitrine/admin/member-save-profile', 'id' => $profile->id])) ?>" enctype="multipart/form-data">
+                    <form method="post" action="<?= Html::encode(Url::to(array_merge(['/vitrine/admin/member-save-profile', 'id' => (int)$profile->id], $embedParams))) ?>" enctype="multipart/form-data">
                         <?= $csrf ?>
                         <div class="row g-4">
                             <div class="col-md-3">
@@ -219,10 +225,10 @@ $maxSeries = MemberService::maxSeries();
                                         <span class="text-body-secondary small ms-2"><?= count($seriesImages) ?> photo(s)</span>
                                     </div>
                                     <div class="d-flex flex-wrap gap-2">
-                                        <a class="btn btn-sm btn-light" href="<?= Html::encode(Url::to(['/vitrine/admin/member-series', 'id' => $profile->id, 'series' => $memberSeries->id])) ?>">Modifier</a>
+                                        <a class="btn btn-sm btn-light" href="<?= Html::encode(Url::to(array_merge(['/vitrine/admin/member-series', 'id' => (int)$profile->id, 'series' => (int)$memberSeries->id], $embedParams))) ?>">Modifier</a>
                                         <form
                                             method="post"
-                                            action="<?= Html::encode(Url::to(['/vitrine/admin/member-delete-series', 'id' => $memberSeries->id])) ?>"
+                                            action="<?= Html::encode(Url::to(array_merge(['/vitrine/admin/member-delete-series', 'id' => (int)$memberSeries->id], $embedParams))) ?>"
                                             data-vt-confirm="Supprimer la série « <?= Html::encode((string)$memberSeries->title) ?> » ?"
                                         >
                                             <?= $csrf ?>
@@ -253,7 +259,7 @@ $maxSeries = MemberService::maxSeries();
 
                     <div class="mt-3">
                         <?php if (count($seriesList) < (int)$maxSeries): ?>
-                            <a class="btn btn-light" href="<?= Html::encode(Url::to(['/vitrine/admin/member-series', 'id' => $profile->id])) ?>">+ Ajouter une série</a>
+                            <a class="btn btn-light" href="<?= Html::encode(Url::to(array_merge(['/vitrine/admin/member-series', 'id' => (int)$profile->id], $embedParams))) ?>">+ Ajouter une série</a>
                         <?php else: ?>
                             <span class="text-body-secondary small">Nombre maximum de séries atteint.</span>
                         <?php endif; ?>
@@ -262,23 +268,64 @@ $maxSeries = MemberService::maxSeries();
             </div>
 
             <h4 class="h5 mt-3">Aperçu de la page membre</h4>
-            <div class="vt-admin-member-preview">
-                <?= $this->render('@vitrine/views/member/_block', ['member' => $block]) ?>
-            </div>
+            <?php if ($embed && !$showPreview): ?>
+                <p class="text-body-secondary">Chargé à la demande pour alléger l’ouverture de la fiche.</p>
+                <a class="btn btn-sm btn-light" href="<?= Html::encode(Url::to(array_merge(['/vitrine/admin/member', 'id' => (int)$profile->id, 'preview' => 1], $embedParams))) ?>">Afficher l’aperçu de la page membre</a>
+            <?php else: ?>
+                <?php if ($embed): ?>
+                    <p><a class="btn btn-sm btn-light" href="<?= Html::encode($memberUrl) ?>">Masquer l’aperçu</a></p>
+                <?php endif; ?>
+                <?php if (!empty($block)): ?>
+                    <div class="vt-admin-member-preview">
+                        <?= $this->render('@vitrine/views/member/_block', ['member' => $block]) ?>
+                    </div>
+                <?php endif; ?>
+            <?php endif; ?>
         </div>
     </div>
 
     <?php if (!empty($presentations)): ?>
+        <?php $latestPresentationId = (int)$profile->getPresentations()->select('id')->orderBy(['id' => SORT_DESC])->scalar(); ?>
         <div class="panel panel-default">
-            <div class="panel-heading">Historique des présentations publiées</div>
+            <div class="panel-heading">Historique des versions publiées</div>
             <div class="panel-body">
-                <ul class="mb-0">
+                <ul class="vt-version-list">
                     <?php foreach ($presentations as $presentation): ?>
-                        <li>
-                            <?= Html::encode(Yii::$app->formatter->asDatetime($presentation->created_at, 'short')) ?>
-                            — version #<?= (int)$presentation->id ?>
-                            <?php if ((int)$presentation->id === (int)$profile->getPresentations()->select('id')->orderBy(['id' => SORT_DESC])->scalar()): ?>
-                                <span class="badge text-bg-success ms-1">Actuelle</span>
+                        <?php
+                        $summary = MemberService::presentationSummary($presentation);
+                        $versionLabel = Yii::$app->formatter->asDatetime($presentation->created_at, 'short');
+                        $summaryParts = [
+                            $summary['series'] . ' série' . ($summary['series'] > 1 ? 's' : ''),
+                            $summary['photos'] . ' photo' . ($summary['photos'] > 1 ? 's' : ''),
+                        ];
+                        if ($summary['has_portrait']) {
+                            $summaryParts[] = 'portrait';
+                        }
+                        if ($summary['has_bio']) {
+                            $summaryParts[] = 'bio';
+                        }
+                        if ($summary['links'] > 0) {
+                            $summaryParts[] = $summary['links'] . ' lien' . ($summary['links'] > 1 ? 's' : '');
+                        }
+                        ?>
+                        <li class="vt-version-row">
+                            <div class="vt-version-main">
+                                <div class="vt-version-date">
+                                    <?= Html::encode($versionLabel) ?>
+                                    <?php if ((int)$presentation->id === $latestPresentationId): ?>
+                                        <span class="badge text-bg-success">Actuelle</span>
+                                    <?php endif; ?>
+                                </div>
+                                <div class="vt-version-summary"><?= Html::encode(implode(' · ', $summaryParts)) ?></div>
+                            </div>
+                            <?php if ((int)$presentation->id !== $latestPresentationId): ?>
+                                <div class="vt-version-actions">
+                                    <a class="btn btn-sm btn-light" href="<?= Html::encode(Url::to(array_merge(['/vitrine/admin/member-presentation', 'id' => (int)$profile->id, 'presentation' => (int)$presentation->id], $embedParams))) ?>">Voir cette version</a>
+                                    <form method="post" action="<?= Html::encode(Url::to(array_merge(['/vitrine/admin/restore-member-presentation', 'id' => (int)$profile->id, 'presentation' => (int)$presentation->id], $embedParams))) ?>" data-vt-confirm="Remplacer le brouillon actuel par la version du <?= Html::encode($versionLabel) ?> ? La page publiée ne changera qu’après republication.">
+                                        <?= $csrf ?>
+                                        <button type="submit" class="btn btn-sm btn-outline-primary">Restaurer</button>
+                                    </form>
+                                </div>
                             <?php endif; ?>
                         </li>
                     <?php endforeach; ?>

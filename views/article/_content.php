@@ -38,10 +38,10 @@ $textWidth = GalleryPresentation::normalizeTextWidth($article['text_width'] ?? n
         <?php endif; ?>
     </header>
 
-    <?php if ($presentation === GalleryPresentation::TEXT_IMAGE_MODE && !empty($gallery)): ?>
+    <?php if (in_array($presentation, [GalleryPresentation::TEXT_IMAGE_MODE, GalleryPresentation::TEXT_IMAGE_FRAME_MODE], true) && !empty($gallery)): ?>
         <?= $this->render('@vitrine/views/_gallery_media', [
             'images' => $gallery,
-            'mode' => GalleryPresentation::TEXT_IMAGE_MODE,
+            'mode' => $presentation,
             'columns' => 3,
             'intro' => '',
             'textSide' => $textSide,

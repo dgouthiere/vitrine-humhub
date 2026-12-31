@@ -9,11 +9,11 @@ use PHPUnit\Framework\TestCase;
 
 class GalleryPresentationTest extends TestCase
 {
-    public function testCatalogueContainsFifteenModes(): void
+    public function testCatalogueContainsSixteenModes(): void
     {
         $keys = GalleryPresentation::keys();
 
-        $this->assertCount(15, $keys);
+        $this->assertCount(16, $keys);
         $this->assertSame([
             'row',
             'carousel',
@@ -25,6 +25,7 @@ class GalleryPresentationTest extends TestCase
             'polaroid',
             'fan',
             'text_image',
+            'text_image_frame',
             'editorial',
             'story',
             'viewer',
@@ -66,6 +67,38 @@ class GalleryPresentationTest extends TestCase
         }
     }
 
+    public function testTextImageFrameModeAndFrameRatioOptions(): void
+    {
+        $this->assertContains('text_image_frame', GalleryPresentation::keys());
+        $this->assertSame('text_image_frame', GalleryPresentation::normalize('text_image_frame'));
+        $this->assertSame('Texte + images cadrées', GalleryPresentation::label('text_image_frame'));
+
+        $defaults = GalleryPresentation::defaultPresentationOptions();
+        $this->assertSame('landscape', $defaults['frame_ratio']);
+        $this->assertSame(100, $defaults['frame_scale']);
+
+        $this->assertSame('auto', GalleryPresentation::normalizePresentationOptions(['frame_ratio' => 'auto'])['frame_ratio']);
+        $this->assertSame('square', GalleryPresentation::normalizePresentationOptions(['frame_ratio' => 'square'])['frame_ratio']);
+        $this->assertSame('portrait', GalleryPresentation::normalizePresentationOptions(['frame_ratio' => 'portrait'])['frame_ratio']);
+        $this->assertSame('landscape', GalleryPresentation::normalizePresentationOptions(['frame_ratio' => 'inconnu'])['frame_ratio']);
+        $this->assertSame(
+            ['story_format' => 'wide', 'show_captions' => 1, 'viewer_delay' => 0, 'frame_ratio' => 'landscape', 'frame_scale' => 100],
+            GalleryPresentation::decodePresentationOptions(null)
+        );
+    }
+
+    public function testFrameScaleNormalizationKeepsBounds(): void
+    {
+        $this->assertSame([100, 85, 70, 55, 40, 30], GalleryPresentation::frameScaleChoices());
+        $this->assertSame(100, GalleryPresentation::normalizeFrameScale(null));
+        $this->assertSame(100, GalleryPresentation::normalizeFrameScale('inconnu'));
+        $this->assertSame(100, GalleryPresentation::normalizeFrameScale(140));
+        $this->assertSame(30, GalleryPresentation::normalizeFrameScale(-20));
+        $this->assertSame(55, GalleryPresentation::normalizeFrameScale(54));
+        $this->assertSame(75, GalleryPresentation::normalizeFrameScale(73));
+        $this->assertSame(85, GalleryPresentation::normalizePresentationOptions(['frame_scale' => 84])['frame_scale']);
+    }
+
     public function testTextSideOptionsAndFallback(): void
     {
         $this->assertSame([
@@ -94,6 +127,8 @@ class GalleryPresentationTest extends TestCase
             'story_format' => 'wide',
             'show_captions' => 1,
             'viewer_delay' => 0,
+            'frame_ratio' => 'landscape',
+            'frame_scale' => 100,
         ], $defaults);
 
         $this->assertSame($defaults, GalleryPresentation::normalizePresentationOptions(null));
@@ -109,6 +144,8 @@ class GalleryPresentationTest extends TestCase
             'story_format' => 'fullheight',
             'show_captions' => 0,
             'viewer_delay' => 5,
+            'frame_ratio' => 'landscape',
+            'frame_scale' => 100,
         ], $normalized);
 
         $invalid = GalleryPresentation::normalizePresentationOptions([
@@ -127,6 +164,8 @@ class GalleryPresentationTest extends TestCase
             'story_format' => 'fullheight',
             'show_captions' => 1,
             'viewer_delay' => 8,
+            'frame_ratio' => 'auto',
+            'frame_scale' => 55,
         ];
         $encoded = GalleryPresentation::encodePresentationOptions($input);
 

@@ -10,6 +10,7 @@ const pages = [
   { name: 'journal', path: '/vitrine/page?slug=journal' },
   { name: 'article', path: '/vitrine/journal/expo-doisneau', heading: /Expo Doisneau/ },
   { name: 'membres', path: '/vitrine/membres', heading: /Nos membres/ },
+  { name: 'à propos', path: '/vitrine/page?slug=a-propos', heading: /À propos/ },
 ];
 
 for (const item of pages) {
@@ -47,6 +48,21 @@ test('accueil : bloc galerie et lightbox', async ({ page }) => {
   await expect(lightbox).toBeVisible();
   await lightbox.locator('.vt-dialog__close').click();
   await expect(lightbox).not.toBeVisible();
+
+  expect(await visibleBrokenImages(page)).toBe(0);
+  expect(await hasHorizontalOverflow(page)).toBe(false);
+  expect(errors).toEqual([]);
+});
+
+test('à propos : bloc éditorial depuis la bibliothèque', async ({ page }) => {
+  const errors = collectErrors(page);
+  const response = await page.goto('/vitrine/page?slug=a-propos');
+  expect(response.status()).toBe(200);
+  await page.waitForLoadState('networkidle');
+
+  await expect(page.locator('.vt-editorial-block')).toBeVisible();
+  await expect(page.locator('.vt-editorial-block .vt-editorial-body')).toContainText('Le but de l’association');
+  await expect(page.locator('.vt-editorial-block')).toHaveAttribute('data-vt-editorial-text', '1');
 
   expect(await visibleBrokenImages(page)).toBe(0);
   expect(await hasHorizontalOverflow(page)).toBe(false);

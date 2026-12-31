@@ -17,6 +17,7 @@ $pages = Page::findPublishedMenu();
 $currentSlug = (string)($this->params['vitrineCurrentSlug'] ?? '');
 $metaDescription = trim((string)($this->params['vitrineMetaDescription'] ?? ''));
 $isPreview = !empty($this->params['vitrinePreview']);
+$isBuilder = !empty($this->params['vitrineBuilder']);
 $previewMessage = trim((string)($this->params['vitrinePreviewMessage'] ?? ''));
 $brandFontStack = $module instanceof Module ? $module->getBrandFontStack() : BrandService::fontStack(BrandService::FONT_DEFAULT);
 $brandLogoUrl = $module instanceof Module ? $module->getBrandLogoUrl() : null;
@@ -50,7 +51,11 @@ $publicCssFiles = [
     'event-posters.css',
     'journal.css',
 ];
+if ($isBuilder) {
+    $publicCssFiles[] = 'builder-frame.css';
+}
 $jsVersion = @filemtime(Yii::getAlias('@vitrine/resources/js/vitrine.js')) ?: '';
+$builderFrameVersion = @filemtime(Yii::getAlias('@vitrine/resources/js/vitrine-builder-frame.js')) ?: '';
 ?>
 <!DOCTYPE html>
 <html lang="<?= Html::encode(Yii::$app->language) ?>">
@@ -66,9 +71,9 @@ $jsVersion = @filemtime(Yii::getAlias('@vitrine/resources/js/vitrine.js')) ?: ''
         <link rel="stylesheet" href="<?= Html::encode($assetsUrl . '/css/' . $cssFile . '?v=' . $cssVersion) ?>">
     <?php endforeach; ?>
 </head>
-<body class="vt-site" style="--vt-serif: <?= Html::encode($brandFontStack) ?>;">
+<body class="vt-site<?= $isBuilder ? ' vt-builder-frame' : '' ?>" style="--vt-serif: <?= Html::encode($brandFontStack) ?>;">
 
-<?php if ($isPreview): ?>
+<?php if ($isPreview && !$isBuilder): ?>
     <p class="vt-preview-banner">
         <?= Html::encode($previewMessage !== '' ? $previewMessage : 'Aperçu du brouillon — cette page n’est pas encore publiée sur le site public.') ?>
     </p>
@@ -130,5 +135,8 @@ $jsVersion = @filemtime(Yii::getAlias('@vitrine/resources/js/vitrine.js')) ?: ''
 </footer>
 
 <script src="<?= Html::encode($assetsUrl . '/js/vitrine.js?v=' . $jsVersion) ?>"></script>
+<?php if ($isBuilder): ?>
+    <script src="<?= Html::encode($assetsUrl . '/js/vitrine-builder-frame.js?v=' . $builderFrameVersion) ?>"></script>
+<?php endif; ?>
 </body>
 </html>

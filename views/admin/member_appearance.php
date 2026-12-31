@@ -10,15 +10,20 @@ use humhub\modules\vitrine\assets\VitrineAsset;
 
 VitrineAsset::register($this);
 $csrf = Html::hiddenInput(Yii::$app->request->csrfParam, Yii::$app->request->csrfToken);
+$embed = !empty($embed);
 ?>
-<div class="vt-admin">
-    <div class="vt-admin-toolbar">
-        <div class="d-flex flex-wrap gap-2 align-items-center">
-            <a class="btn btn-sm btn-light" href="<?= Html::encode($cancelUrl) ?>">
-                ← Fiche de <?= Html::encode($profile->getDisplayName() ?: 'Membre #' . (int)$profile->user_id) ?>
-            </a>
+<div class="vt-admin<?= $embed ? ' vt-embed-admin' : '' ?>">
+    <?php if (!$embed): ?>
+        <?= $this->render('@vitrine/views/admin/_hub_tabs') ?>
+        <?= $this->render('_member_return_banner', ['profile' => $profile]) ?>
+        <div class="vt-admin-toolbar">
+            <div class="d-flex flex-wrap gap-2 align-items-center">
+                <a class="btn btn-sm btn-light" href="<?= Html::encode($cancelUrl) ?>">
+                    ← Fiche de <?= Html::encode($profile->getDisplayName() ?: 'Membre #' . (int)$profile->user_id) ?>
+                </a>
+            </div>
         </div>
-    </div>
+    <?php endif; ?>
 
     <?php if (!empty($errors)): ?>
         <div class="alert alert-danger">

@@ -26,12 +26,7 @@ $targets = is_array($filterOptions['targets'] ?? null) ? $filterOptions['targets
 $resetUrl = Url::to(['/vitrine/admin/media-usage']);
 ?>
 <div class="vt-admin">
-    <div class="vt-admin-toolbar">
-        <div class="d-flex flex-wrap gap-2 align-items-center">
-            <a class="btn btn-sm btn-light" href="<?= Html::encode(Url::to(['/vitrine/admin/index'])) ?>">&larr; Pages de la vitrine</a>
-            <a class="btn btn-sm btn-light" href="<?= Html::encode(Url::to(['/vitrine/admin/members'])) ?>">Membres</a>
-        </div>
-    </div>
+    <?= $this->render('@vitrine/views/admin/_hub_tabs') ?>
 
     <div class="panel panel-default">
         <div class="panel-heading"><strong>Historique d’utilisation des médias</strong></div>
@@ -39,8 +34,14 @@ $resetUrl = Url::to(['/vitrine/admin/media-usage']);
             <p class="text-body-secondary small">
                 Chaque photo GalleryPlus ou image d’événement affichée par la Vitrine est enregistrée ici par son fichier.
                 Une photo publiée puis retirée reste consommée, sauf si sa publication a duré moins de 24 heures.
-                Le reset permet de libérer un média qui n’est plus publié.
+                La réinitialisation libère un média qui n’est plus publié.
             </p>
+            <ul class="vt-media-usage-legend">
+                <li><strong>Réservé (brouillon)</strong> : média réservé pour une cible Vitrine en préparation, pas encore en ligne.</li>
+                <li><strong>Publié</strong> : média actuellement affiché sur la Vitrine (cible indiquée).</li>
+                <li><strong>Consommé (historique)</strong> : média retiré après publication ; l’historique est conservé pour éviter sa réutilisation (sauf publication de moins de 24 h).</li>
+                <li><strong>Réinitialiser</strong> : libère un média non publié ; le bouton reste désactivé tant que le média est en ligne.</li>
+            </ul>
 
             <form method="get" action="<?= Html::encode(Url::to(['/vitrine/admin/media-usage'])) ?>" class="vt-media-usage-filters">
                 <div class="row g-2 align-items-end">
@@ -142,7 +143,7 @@ $resetUrl = Url::to(['/vitrine/admin/media-usage']);
                                 <th>Cible</th>
                                 <th>Publication</th>
                                 <th>Retrait</th>
-                                <th></th>
+                                <th class="text-end">Action</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -235,7 +236,7 @@ $resetUrl = Url::to(['/vitrine/admin/media-usage']);
                                                 <button type="submit" class="btn btn-sm btn-light">Réinitialiser</button>
                                             </form>
                                         <?php else: ?>
-                                            <span class="text-body-secondary small">Encore publié</span>
+                                            <button type="button" class="btn btn-sm btn-light" disabled title="Encore publié sur cette cible : réinitialisation impossible">Réinitialiser</button>
                                         <?php endif; ?>
                                     </td>
                                 </tr>

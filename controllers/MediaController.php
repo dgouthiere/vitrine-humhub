@@ -13,6 +13,7 @@ use humhub\modules\vitrine\components\GalleryPhotoService;
 use humhub\modules\vitrine\components\MemberService;
 use humhub\modules\vitrine\components\VitrineAccess;
 use humhub\modules\vitrine\models\MemberProfile;
+use humhub\modules\vitrine\models\VitrineText;
 use humhub\modules\vitrine\Module;
 use Yii;
 use yii\web\HttpException;
@@ -162,6 +163,32 @@ class MediaController extends Controller
         }
 
         return $this->serveFile($file, null, true);
+    }
+
+    public function actionTextFile($id = null, $w = null)
+    {
+        $file = File::findOne((int)$id);
+        if ($file === null || !self::isTextFilePublic($file)) {
+            throw new NotFoundHttpException('Fichier introuvable.');
+        }
+
+        $width = $w !== null && str_starts_with(strtolower((string)$file->mime_type), 'image/')
+            ? $w
+            : null;
+
+        return $this->serveFile($file, $width, true);
+    }
+
+    private static function isTextFilePublic(File $file): bool
+    {
+        if ($file->object_model === VitrineText::class
+            && VitrineText::findOne((int)$file->object_id) !== null) {
+            return true;
+        }
+
+        return VitrineText::find()
+            ->where(['cover_file_id' => (int)$file->id])
+            ->exists();
     }
 
     private function serveFile(File $file, $w, bool $public, ?string $downloadName = null)

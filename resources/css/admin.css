@@ -15,41 +15,6 @@
     margin: 0;
 }
 
-.vt-admin .vt-container-item {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    padding: 14px 16px;
-    border: 1px solid #e5e5e5;
-    background: #ffffff;
-}
-
-.vt-admin .vt-container-item + .vt-container-item {
-    margin-top: 8px;
-}
-
-.vt-admin .vt-container-item__title {
-    font-weight: 600;
-}
-
-.vt-admin .vt-container-item__meta {
-    color: #6d6d6d;
-    font-size: 0.82rem;
-}
-
-.vt-admin .vt-container-item__actions {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 6px;
-}
-
-.vt-admin .vt-container-item__actions form {
-    margin: 0;
-}
-
 .vt-admin .vt-drag-handle,
 .vt-admin .vt-drag-handle-example {
     display: inline-flex;
@@ -136,4 +101,329 @@
     background: #ffffff;
     font-size: 1.6rem;
     line-height: 1.2;
+}
+
+/* Unified Vitrine & Galeries admin hub */
+
+.vt-hub-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 10px;
+    margin-bottom: 10px;
+}
+
+.vt-hub-eyebrow {
+    color: #8a8a8a;
+    font-size: 0.65rem;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+}
+
+.vt-hub-head strong {
+    font-size: 1.05rem;
+}
+
+.vt-hub-tabs {
+    flex-wrap: wrap;
+    gap: 4px;
+}
+
+.vt-config-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px;
+    padding: 2px;
+    margin-bottom: 14px;
+    border-radius: 6px;
+    background: #eef1f4;
+}
+
+.vt-config-tab {
+    height: 32px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: 4px;
+    background: transparent;
+    color: #4b5563;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+}
+
+.vt-config-tab:hover {
+    color: #1f2933;
+}
+
+.vt-config-tab.is-active {
+    background: #2f7fb6;
+    color: #fff;
+    font-weight: 600;
+}
+
+.vt-config-card {
+    padding: 16px;
+    margin-bottom: 14px;
+    border: 1px solid #e3e7eb;
+    border-radius: 8px;
+    background: #fff;
+    scroll-margin-top: 80px;
+}
+
+.vt-config-card h4 {
+    margin: 0 0 10px;
+    font-size: 16px;
+    font-weight: 600;
+}
+
+.vt-config-subblock {
+    margin-top: 18px;
+    padding-top: 14px;
+    border-top: 1px solid #edf0f3;
+}
+
+.vt-config-subblock h5 {
+    margin: 0 0 10px;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.vt-config-actions {
+    position: sticky;
+    bottom: 0;
+    z-index: 5;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 18px -15px -15px;
+    padding: 12px 15px;
+    border-top: 1px solid #e5e5e5;
+    background: #fff;
+}
+
+.vt-media-usage-legend {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin: 0 0 12px;
+    padding: 10px 12px;
+    border: 1px solid #e3e7eb;
+    border-radius: 6px;
+    background: #f8f9fb;
+    color: #4b5563;
+    font-size: 12px;
+    line-height: 1.5;
+    list-style: none;
+}
+
+.vt-media-usage-legend strong {
+    color: #1f2933;
+}
+
+.vt-hub-links {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 16px;
+}
+
+.vt-hub-link {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 16px;
+    border: 1px solid #e5e5e5;
+    border-radius: 8px;
+    background: #ffffff;
+}
+
+.vt-hub-link h4 {
+    margin: 0;
+    font-size: 1rem;
+}
+
+.vt-hub-link p {
+    margin: 0;
+    color: #555555;
+    font-size: 0.88rem;
+    line-height: 1.5;
+}
+
+.vt-hub-link .btn {
+    align-self: flex-start;
+    margin-top: auto;
+}
+
+/* Bandeau « Fermer et revenir au constructeur » (fiche ouverte depuis Nos membres) */
+.vt-member-return[hidden] {
+    display: none !important;
+}
+
+/* Fiche membre en mode intégré (modale du constructeur) */
+body.vt-embed-page {
+    padding-top: 0 !important;
+    background: #f3f5f7;
+}
+.vt-embed-main {
+    min-height: 100vh;
+    padding: 10px 14px 18px;
+    background: #f3f5f7;
+}
+.vt-embed-main--workbench {
+    padding: 0;
+}
+.vt-embed-workbench,
+.vt-embed-workbench > .vtw,
+.vt-embed-workbench > form,
+.vt-embed-workbench > form > .vtw {
+    height: 100vh;
+}
+.vt-embed-main--workbench .vt-embed-workbench {
+    height: 100vh;
+    min-height: 0;
+}
+.vt-embed-admin .panel {
+    margin-bottom: 12px;
+}
+.vt-embed-admin .vt-admin-toolbar {
+    margin-bottom: 10px;
+}
+.vt-embed-admin .panel-heading {
+    padding: 10px 14px;
+}
+.vt-embed-admin .panel-body {
+    padding: 12px 14px;
+}
+
+/* Historique des versions publiées (fiche membre) */
+.vt-version-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+.vt-version-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 9px 12px;
+    border: 1px solid #e3e7eb;
+    border-radius: 6px;
+    background: #fff;
+}
+.vt-version-main {
+    min-width: 0;
+}
+.vt-version-date {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    font-weight: 600;
+}
+.vt-version-summary {
+    margin-top: 2px;
+    color: #6b7280;
+    font-size: 12px;
+}
+.vt-version-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+}
+.vt-version-actions form {
+    margin: 0;
+}
+
+/* Série membre en mode intégré : formulaire à gauche, gabarits + aperçu à droite */
+.vt-embed-series-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+    gap: 20px;
+    align-items: start;
+}
+.vt-embed-series-main {
+    min-width: 0;
+}
+.vt-embed-series-side {
+    position: sticky;
+    top: 10px;
+    display: grid;
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+    gap: 12px;
+    align-items: start;
+    min-width: 0;
+    max-height: calc(100vh - 90px);
+}
+.vt-embed-series-picker,
+.vt-embed-series-preview {
+    min-width: 0;
+    max-height: calc(100vh - 90px);
+    overflow-y: auto;
+    padding-right: 4px;
+    scrollbar-width: thin;
+}
+.vt-embed-series-picker .vt-presentation-row {
+    margin-top: 0;
+    padding: 12px;
+    border: 1px solid #e3e7eb;
+    border-radius: 8px;
+    background: #fff;
+}
+.vt-embed-series-picker .vt-series-presentation .vt-picker .vtb-tpl-grid {
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+}
+.vt-embed-series-preview .vt-photo-composer {
+    display: flex;
+    flex-direction: column;
+    margin-top: 0;
+    padding: 12px;
+}
+.vt-embed-series-preview .vt-photo-composer__preview-section {
+    order: 1;
+    margin-top: 0;
+}
+.vt-embed-series-preview .vt-photo-composer__filters {
+    order: 2;
+    margin: 14px 0 10px;
+}
+.vt-embed-series-preview .vt-photo-composer__ribbon-section {
+    order: 3;
+}
+.vt-embed-series-preview .vt-photo-composer__page {
+    padding: 14px;
+}
+.vt-embed-series-preview .vt-photo-composer__preview {
+    min-height: 200px;
+}
+.vt-embed-series-preview .vt-photo-composer__empty {
+    min-height: 200px;
+}
+.vt-embed-series-main .vt-series-actions {
+    margin-top: 18px !important;
+}
+@media (max-width: 999px) {
+    .vt-embed-series-grid {
+        display: block;
+    }
+    .vt-embed-series-side {
+        position: static;
+        display: block;
+        max-height: none;
+        margin-top: 16px;
+    }
+    .vt-embed-series-picker,
+    .vt-embed-series-preview {
+        max-height: none;
+        overflow: visible;
+        padding-right: 0;
+    }
+    .vt-embed-series-preview {
+        margin-top: 12px;
+    }
 }

@@ -25,6 +25,8 @@ class PostPresentationIntegrationTest extends VitrineIntegrationTestCase
             'story_format' => 'fullheight',
             'show_captions' => 0,
             'viewer_delay' => 3,
+            'frame_ratio' => 'landscape',
+            'frame_scale' => 100,
         ], $presentation->getPresentationOptionsArray());
         $this->assertSame(
             $presentation->getPresentationOptionsArray(),
@@ -82,6 +84,39 @@ class PostPresentationIntegrationTest extends VitrineIntegrationTestCase
             'story_format' => 'fullheight',
             'show_captions' => 0,
             'viewer_delay' => 5,
+            'frame_ratio' => 'landscape',
+            'frame_scale' => 100,
         ], $presentation->getPresentationOptionsArray());
+    }
+
+    public function testFeaturedPresentationIsIndependentFromDetailPresentation(): void
+    {
+        $post = $this->createPost(['title' => 'Article en Une']);
+        $presentation = PostPresentation::defaultsFor($post);
+
+        $this->assertSame('classic', $presentation->featured_presentation);
+        $this->assertSame('left', $presentation->featured_text_side);
+        $this->assertSame(40, (int)$presentation->featured_text_width);
+        $this->assertSame(GalleryPresentation::defaultPresentationOptions(), $presentation->getFeaturedPresentationOptionsArray());
+
+        $presentation->presentation = 'classic';
+        $presentation->featured_presentation = 'text_image_frame';
+        $presentation->featured_text_side = 'right';
+        $presentation->featured_text_width = 999;
+        $presentation->setFeaturedPresentationOptionsArray(['frame_ratio' => 'auto', 'frame_scale' => 84]);
+
+        $this->assertTrue($presentation->validate());
+        $this->assertTrue($presentation->save(false));
+
+        $reloaded = PostPresentation::findOne(['post_id' => (int)$post->id]);
+        $this->assertNotNull($reloaded);
+        $this->assertSame('classic', $reloaded->presentation);
+        $this->assertSame('text_image_frame', $reloaded->featured_presentation);
+        $this->assertSame('right', $reloaded->featured_text_side);
+        $this->assertSame(GalleryPresentation::MAX_TEXT_WIDTH, (int)$reloaded->featured_text_width);
+        $featuredOptions = $reloaded->getFeaturedPresentationOptionsArray();
+        $this->assertSame('auto', $featuredOptions['frame_ratio']);
+        $this->assertSame(85, $featuredOptions['frame_scale']);
+        $this->assertSame(GalleryPresentation::defaultPresentationOptions(), $reloaded->getPresentationOptionsArray());
     }
 }

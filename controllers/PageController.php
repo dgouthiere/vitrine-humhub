@@ -34,6 +34,7 @@ class PageController extends Controller
         }
 
         $preview = (bool)Yii::$app->request->get('preview', false) && VitrineAccess::canManage();
+        $builderFrame = $preview && (string)Yii::$app->request->get('builder', '') === '1';
 
         if (!$preview && !$page->isPublished()) {
             throw new NotFoundHttpException('Page non publiée.');
@@ -47,6 +48,7 @@ class PageController extends Controller
         $this->view->params['vitrineCurrentSlug'] = (string)$page->slug;
         $this->view->params['vitrineMetaDescription'] = (string)$page->meta_description;
         $this->view->params['vitrinePreview'] = $preview;
+        $this->view->params['vitrineBuilder'] = $builderFrame;
 
         return $this->render('@vitrine/views/page/index', [
             'containers' => $data['containers'],

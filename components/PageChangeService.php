@@ -238,7 +238,7 @@ class PageChangeService
             $liveOrder[] = $containerId;
             $snapshotContainer = $snapshotContainers[$containerId] ?? null;
             $typeLabel = $container->getTypeLabel();
-            $containerUrl = Url::to(['/vitrine/admin/container', 'id' => $containerId]);
+            $containerUrl = $pageUrl;
             $draftContentRaw = $container->getContent();
             $snapshotContentRaw = is_array($snapshotContainer['content'] ?? null) ? $snapshotContainer['content'] : [];
             $title = trim((string)($draftContentRaw['title'] ?? ''));
@@ -343,7 +343,7 @@ class PageChangeService
             if ($container === null) {
                 continue;
             }
-            $containerUrl = Url::to(['/vitrine/admin/container', 'id' => $sid]);
+            $containerUrl = $pageUrl;
             $draftContent = $container->getContent();
             $publishedAtTs = $publishedAt !== '' ? strtotime($publishedAt) : false;
 
@@ -455,7 +455,7 @@ class PageChangeService
             if (empty($imageIds)) {
                 continue;
             }
-            $containerUrl = Url::to(['/vitrine/admin/container', 'id' => $sid]);
+            $containerUrl = $pageUrl;
             $images = GalleryImage::find()
                 ->where(['id' => $imageIds])
                 ->with(['file'])

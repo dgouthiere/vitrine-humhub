@@ -11,7 +11,7 @@ use yii\helpers\Url;
 $settings = is_array($container['settings'] ?? null) ? $container['settings'] : [];
 $content = is_array($container['content'] ?? null) ? $container['content'] : [];
 $blog = is_array($content['blog'] ?? null) ? $content['blog'] : [];
-$width = in_array($settings['width'] ?? 'wide', ['normal', 'wide'], true) ? ($settings['width'] ?? 'wide') : 'wide';
+$width = in_array($settings['width'] ?? 'wide', ['narrow', 'normal', 'wide'], true) ? ($settings['width'] ?? 'wide') : 'wide';
 $title = trim((string)($content['title'] ?? ''));
 $subtitle = trim((string)($content['subtitle'] ?? ''));
 $showFilter = !array_key_exists('show_filter', $content) || (bool)$content['show_filter'];
@@ -57,7 +57,7 @@ $hasArticles = $featured !== null || !empty($articles);
 $currentPage = max(1, (int)($pagination['page'] ?? 1));
 $totalPages = max(1, (int)($pagination['pages'] ?? 1));
 ?>
-<section class="vt-section vt-section--<?= Html::encode($width) ?> vt-blog-section">
+<section class="vt-section vt-section--<?= Html::encode($width) ?> vt-blog-section" data-vt-container-id="<?= (int)($container['id'] ?? 0) ?>">
     <?php if ($title !== '' || $subtitle !== ''): ?>
         <div class="vt-section__head">
             <div>
@@ -99,53 +99,8 @@ $totalPages = max(1, (int)($pagination['pages'] ?? 1));
             <?php endif; ?>
         </p>
     <?php else: ?>
-        <?php if ($featured !== null):
-            $cover = is_array($featured['cover'] ?? null) ? $featured['cover'] : null;
-            $featuredUrl = (string)($featured['url'] ?? '');
-            $featuredCategory = trim((string)($featured['category_label'] ?? ''));
-            $featuredDate = trim((string)($featured['date_label'] ?? ''));
-            $featuredDateIso = trim((string)($featured['date_iso'] ?? ''));
-            $featuredWidth = PostPresentation::normalizeFeaturedImageWidth($featured['featured_image_width'] ?? PostPresentation::DEFAULT_FEATURED_IMAGE_WIDTH);
-            ?>
-            <article
-                class="vt-blog-featured<?= $cover === null ? ' vt-blog-featured--no-cover' : '' ?>"
-                style="--vt-featured-width: <?= (int)$featuredWidth ?>%;"
-            >
-                <?php if ($cover !== null): ?>
-                    <a class="vt-blog-featured__media" href="<?= Html::encode($featuredUrl) ?>" tabindex="-1" aria-hidden="true">
-                        <img
-                            src="<?= Html::encode((string)($cover['url'] ?? $cover['thumb'] ?? '')) ?>"
-                            alt=""
-                            loading="eager"
-                            decoding="async"
-                            <?php if ((int)($cover['width'] ?? 0) > 0 && (int)($cover['height'] ?? 0) > 0): ?>
-                                width="<?= (int)$cover['width'] ?>" height="<?= (int)$cover['height'] ?>"
-                            <?php endif; ?>
-                        >
-                    </a>
-                <?php endif; ?>
-                <div class="vt-blog-featured__body">
-                    <?php if ($featuredCategory !== '' || $featuredDate !== ''): ?>
-                        <p class="vt-blog-meta">
-                            <?php if ($featuredCategory !== ''): ?>
-                                <span class="vt-blog-meta__cat"><?= Html::encode($featuredCategory) ?></span>
-                            <?php endif; ?>
-                            <?php if ($featuredDate !== ''): ?>
-                                <time datetime="<?= Html::encode($featuredDateIso) ?>"><?= Html::encode($featuredDate) ?></time>
-                            <?php endif; ?>
-                        </p>
-                    <?php endif; ?>
-                    <h3 class="vt-blog-featured__title">
-                        <a href="<?= Html::encode($featuredUrl) ?>"><?= Html::encode((string)($featured['title'] ?? '')) ?></a>
-                    </h3>
-                    <?php if (trim((string)($featured['excerpt'] ?? '')) !== ''): ?>
-                        <p class="vt-blog-featured__excerpt"><?= Html::encode((string)$featured['excerpt']) ?></p>
-                    <?php endif; ?>
-                    <a class="vt-button vt-button--outline vt-blog-featured__cta" href="<?= Html::encode($featuredUrl) ?>">
-                        Lire l’article
-                    </a>
-                </div>
-            </article>
+        <?php if ($featured !== null): ?>
+            <?= $this->render('@vitrine/views/blog/_featured', ['article' => $featured]) ?>
         <?php endif; ?>
 
         <?php if (!empty($articles)): ?>

@@ -582,3 +582,61 @@
     text-align: center;
 }
 
+
+/* Texte + images cadrées (image entière dans un cadre borné, ratio préservé) */
+.vt-frame-gallery {
+    --vt-frame-max: calc(320px * var(--vt-frame-scale, 1));
+    display: grid;
+    grid-template-columns: repeat(auto-fill, min(100%, var(--vt-frame-max)));
+    gap: clamp(10px, 1.4vw, 18px);
+    align-items: start;
+    justify-content: start;
+}
+.vt-frame-gallery__frame {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    margin: 0;
+    padding: 8px;
+    background: #f0eee8;
+    border: 1px solid #e2ddd2;
+    border-radius: 2px;
+    overflow: hidden;
+}
+.vt-frame-gallery--auto .vt-frame-gallery__frame { aspect-ratio: auto; }
+.vt-frame-gallery--square .vt-frame-gallery__frame { aspect-ratio: 1 / 1; }
+.vt-frame-gallery--portrait .vt-frame-gallery__frame { aspect-ratio: 3 / 4; }
+.vt-frame-gallery__frame .vt-photo,
+.vt-frame-gallery__frame .vt-composer-item {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    overflow: visible;
+    cursor: zoom-in;
+}
+.vt-frame-gallery__frame img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+}
+/* Auto : le cadre épouse le ratio réel de chaque image (pas de bandes) */
+.vt-frame-gallery--auto .vt-frame-gallery__frame img {
+    height: auto;
+    max-height: none;
+}
+.vt-frame-gallery--auto .vt-frame-gallery__frame .vt-photo {
+    height: auto;
+    width: 100%;
+}

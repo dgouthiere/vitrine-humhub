@@ -847,6 +847,184 @@ class MemberService
         ];
     }
 
+    /**
+     * Short human summary of a published snapshot, used in the version history.
+     *
+     * @return array{series: int, photos: int, has_bio: bool, has_portrait: bool, links: int}
+     */
+    public static function presentationSummary(MemberPresentation $presentation): array
+    {
+        $snapshot = $presentation->getDecodedSnapshot();
+        $series = is_array($snapshot['series'] ?? null) ? $snapshot['series'] : [];
+        $photos = 0;
+
+        foreach ($series as $row) {
+            if (is_array($row)) {
+                $photos += count(GalleryPhotoService::sanitizeIds((array)($row['image_ids'] ?? [])));
+            }
+        }
+
+        return [
+            'series' => count($series),
+            'photos' => $photos,
+            'has_bio' => trim((string)($snapshot['bio'] ?? '')) !== '',
+            'has_portrait' => (int)($snapshot['portrait_file_id'] ?? $presentation->portrait_file_id ?? 0) > 0,
+            'links' => count(self::linksFromSnapshot($snapshot)),
+        ];
+    }
+
+    /**
+     * Copy a published snapshot back into the draft (profile, appearance and
+     * series). Published presentations are never modified; publishing again is
+     * required to apply the restored draft on the public site.
+     *
+     * @return string[] Errors (the restorable parts are still applied)
+     */
+    public static function restorePresentation(MemberProfile $profile, MemberPresentation $presentation): array
+    {
+        if ((int)$presentation->profile_id !== (int)$profile->id) {
+            return ['Cette version n’appartient pas à ce membre.'];
+        }
+
+        $snapshot = $presentation->getDecodedSnapshot();
+        if (empty($snapshot)) {
+            return ['Cette version est illisible.'];
+        }
+
+        $snapshotSeries = [];
+        foreach ((array)($snapshot['series'] ?? []) as $row) {
+            if (is_array($row)) {
+                $snapshotSeries[] = $row;
+            }
+        }
+        if (count($snapshotSeries) > self::maxSeries()) {
+            return ['Cette version contient plus de séries que la limite actuelle.'];
+        }
+
+        $reservedUrls = array_map(
+            static fn (array $link): string => (string)($link['url'] ?? ''),
+            self::standardLinksForUser($profile->user),
+        );
+        [$extraLinks, $linkErrors] = self::normalizeExtraLinks(self::linksFromSnapshot($snapshot), $reservedUrls);
+        if (!empty($linkErrors)) {
+            return $linkErrors;
+        }
+
+        $before = self::draftFingerprint($profile);
+        $errors = [];
+
+        $keepIds = [];
+        foreach ($snapshotSeries as $row) {
+            $seriesId = (int)($row['series_id'] ?? 0);
+            if ($seriesId > 0) {
+                $keepIds[$seriesId] = true;
+            }
+        }
+        foreach ($profile->getSeries()->with('photos')->all() as $current) {
+            if (!isset($keepIds[(int)$current->id])) {
+                if (!self::deleteSeries($profile, $current)) {
+                    $errors[] = 'Impossible de retirer la série « ' . (string)$current->title . ' ».';
+                }
+            }
+        }
+        if (!empty($errors)) {
+            return $errors;
+        }
+
+        foreach ($snapshotSeries as $index => $row) {
+            $seriesId = (int)($row['series_id'] ?? 0);
+            $target = null;
+            if ($seriesId > 0) {
+                foreach ($profile->getSeries()->all() as $candidate) {
+                    if ((int)$candidate->id === $seriesId) {
+                        $target = $candidate;
+                        break;
+                    }
+                }
+            }
+            $rowErrors = self::saveSeries(
+                $profile,
+                $target,
+                (string)($row['title'] ?? ''),
+                GalleryPhotoService::sanitizeIds((array)($row['image_ids'] ?? [])),
+                (string)($row['display_mode'] ?? 'row'),
+                (string)($row['intro'] ?? ''),
+                !empty($row['cover_image_id']) ? (int)$row['cover_image_id'] : null,
+                (string)($row['text_side'] ?? 'left'),
+                (int)($row['text_width'] ?? GalleryPresentation::DEFAULT_TEXT_WIDTH),
+                (array)($row['presentation_options'] ?? []),
+                $index,
+            );
+            if (!empty($rowErrors)) {
+                $errors[] = 'Série « ' . (string)($row['title'] ?? '') . ' » : ' . implode(' ', $rowErrors);
+            }
+        }
+
+        $profile->first_name = trim((string)($snapshot['first_name'] ?? ''));
+        $profile->last_name = trim((string)($snapshot['last_name'] ?? ''));
+        $profile->bio = trim((string)($snapshot['bio'] ?? ''));
+        $portraitFileId = (int)($snapshot['portrait_file_id'] ?? $presentation->portrait_file_id ?? 0);
+        $profile->portrait_file_id = ($portraitFileId > 0 && File::find()->where(['id' => $portraitFileId])->exists())
+            ? $portraitFileId
+            : null;
+        $profile->background_color = self::normalizeColor($snapshot['background_color'] ?? null);
+        $profile->veil_enabled = !empty($snapshot['veil_enabled']) ? 1 : 0;
+        $profile->vellum_duration_ms = self::normalizeVellumDuration($snapshot['vellum_duration_ms'] ?? null);
+
+        if ($profile->validate()) {
+            $profile->save(false);
+        } else {
+            $errors[] = self::firstModelError($profile) ?: 'Profil invalide.';
+        }
+        self::replaceExtraLinks($profile, $extraLinks);
+
+        if ($before !== self::draftFingerprint($profile)) {
+            $profile->markDraftAfterEdit();
+            $profile->save(false);
+        }
+
+        return array_values(array_unique($errors));
+    }
+
+    /**
+     * Stable representation of the editable draft, used to detect real changes.
+     */
+    private static function draftFingerprint(MemberProfile $profile): string
+    {
+        $series = [];
+        foreach ($profile->getSeries()->with('photos')->all() as $row) {
+            $ids = [];
+            foreach ($row->photos as $photo) {
+                $ids[] = (int)$photo->image_id;
+            }
+            $series[] = [
+                'id' => (int)$row->id,
+                'sort_order' => (int)$row->sort_order,
+                'title' => (string)$row->title,
+                'intro' => (string)$row->intro,
+                'display_mode' => (string)$row->display_mode,
+                'text_side' => (string)$row->text_side,
+                'text_width' => (int)$row->text_width,
+                'presentation_options' => (string)$row->presentation_options,
+                'cover_image_id' => (int)$row->cover_image_id,
+                'image_ids' => $ids,
+            ];
+        }
+        usort($series, static fn (array $a, array $b): int => [$a['sort_order'], $a['id']] <=> [$b['sort_order'], $b['id']]);
+
+        return Json::encode([
+            'first_name' => trim((string)$profile->first_name),
+            'last_name' => trim((string)$profile->last_name),
+            'bio' => trim((string)$profile->bio),
+            'portrait_file_id' => (int)$profile->portrait_file_id,
+            'background_color' => (string)$profile->background_color,
+            'veil_enabled' => (int)$profile->veil_enabled,
+            'vellum_duration_ms' => (int)$profile->vellum_duration_ms,
+            'links' => self::extraLinksSignature($profile),
+            'series' => $series,
+        ]);
+    }
+
     public static function approve(MemberProfile $profile, int $adminId): MemberPresentation
     {
         if (trim((string)$profile->slug) === '') {
@@ -949,7 +1127,7 @@ class MemberService
     /**
      * @return array<int, array{profile: MemberProfile, presentation: MemberPresentation}>
      */
-    public static function publishedProfilePresentations(): array
+    public static function publishedProfilePresentations(bool $alphabetical = false): array
     {
         $items = [];
 
@@ -966,9 +1144,103 @@ class MemberService
             ];
         }
 
-        usort($items, [self::class, 'comparePublishedItems']);
+        usort($items, [self::class, $alphabetical ? 'comparePublishedIdentity' : 'comparePublishedItems']);
 
         return $items;
+    }
+
+    /**
+     * Public identity of a published presentation, based on its snapshot
+     * (and the profile as a fallback for old snapshots).
+     *
+     * @param array{profile: MemberProfile, presentation: MemberPresentation} $item
+     * @return array{profile_id: int, slug: string, first_name: string, last_name: string, name: string}
+     */
+    private static function publishedIdentity(array $item): array
+    {
+        $profile = $item['profile'];
+        $presentation = $item['presentation'];
+        $snapshot = $presentation instanceof MemberPresentation ? $presentation->getDecodedSnapshot() : [];
+        $firstName = trim((string)($snapshot['first_name'] ?? ''));
+        $lastName = trim((string)($snapshot['last_name'] ?? ''));
+
+        if ($firstName === '' && $lastName === '') {
+            $firstName = trim((string)$profile->first_name);
+            $lastName = trim((string)$profile->last_name);
+        }
+
+        $name = trim($firstName . ' ' . $lastName);
+        $slug = trim((string)$profile->slug);
+
+        if ($name === '') {
+            $name = $slug !== '' ? $slug : 'Membre #' . (int)$profile->id;
+        }
+
+        return [
+            'profile_id' => (int)$profile->id,
+            'slug' => $slug,
+            'first_name' => $firstName,
+            'last_name' => $lastName,
+            'name' => $name,
+        ];
+    }
+
+    private static function comparePublishedIdentity(array $a, array $b): int
+    {
+        $identityA = self::publishedIdentity($a);
+        $identityB = self::publishedIdentity($b);
+
+        return self::compareMemberNames(
+            $identityA['last_name'],
+            $identityA['first_name'],
+            $identityA['name'],
+            $identityA['profile_id'],
+            $identityB['last_name'],
+            $identityB['first_name'],
+            $identityB['name'],
+            $identityB['profile_id'],
+        );
+    }
+
+    /**
+     * Alphabetical order used by the public member list: last name, then first
+     * name, then display name and profile id. Empty last names go last.
+     */
+    private static function compareMemberNames(
+        string $lastA,
+        string $firstA,
+        string $nameA,
+        int $idA,
+        string $lastB,
+        string $firstB,
+        string $nameB,
+        int $idB,
+    ): int {
+        $lastA = trim($lastA);
+        $lastB = trim($lastB);
+
+        if ($lastA === '' || $lastB === '') {
+            if ($lastA !== $lastB) {
+                return $lastA === '' ? 1 : -1;
+            }
+        } else {
+            $cmp = self::compareText($lastA, $lastB);
+            if ($cmp !== 0) {
+                return $cmp;
+            }
+        }
+
+        $cmp = self::compareText(trim($firstA), trim($firstB));
+        if ($cmp !== 0) {
+            return $cmp;
+        }
+
+        $cmp = self::compareText(trim($nameA), trim($nameB));
+        if ($cmp !== 0) {
+            return $cmp;
+        }
+
+        return $idA <=> $idB;
     }
 
     private static function comparePublishedItems(array $a, array $b): int
@@ -1064,6 +1336,23 @@ class MemberService
     }
 
     /**
+     * Lightweight alphabetical directory of published members (last name, then
+     * first name) used by the public ribbon and the builder index.
+     *
+     * @return array<int, array{profile_id: int, slug: string, first_name: string, last_name: string, name: string}>
+     */
+    public static function publishedMemberDirectory(): array
+    {
+        $items = [];
+
+        foreach (self::publishedProfilePresentations(true) as $item) {
+            $items[] = self::publishedIdentity($item);
+        }
+
+        return $items;
+    }
+
+    /**
      * Lightweight alphabetical list of published member names for the ribbon.
      *
      * @return array<int, array{slug: string, name: string}>
@@ -1072,36 +1361,16 @@ class MemberService
     {
         $items = [];
 
-        foreach (self::publishedProfilePresentations() as $item) {
-            $profile = $item['profile'];
-            $slug = trim((string)$profile->slug);
-            if ($slug === '') {
+        foreach (self::publishedMemberDirectory() as $member) {
+            if ($member['slug'] === '') {
                 continue;
             }
 
-            $snapshot = $item['presentation']->getDecodedSnapshot();
-            $firstName = trim((string)($snapshot['first_name'] ?? ''));
-            $lastName = trim((string)($snapshot['last_name'] ?? ''));
-            $name = trim($firstName . ' ' . $lastName);
-
-            if ($name === '') {
-                $name = trim((string)$profile->first_name . ' ' . (string)$profile->last_name);
-            }
-            if ($name === '') {
-                $name = $slug;
-            }
-
             $items[] = [
-                'slug' => $slug,
-                'name' => $name,
+                'slug' => $member['slug'],
+                'name' => $member['name'],
             ];
         }
-
-        usort($items, static function (array $a, array $b): int {
-            $cmp = self::compareText($a['name'], $b['name']);
-
-            return $cmp !== 0 ? $cmp : self::compareText($a['slug'], $b['slug']);
-        });
 
         return $items;
     }
@@ -1109,6 +1378,8 @@ class MemberService
     /**
      * Lightweight cards for the "Nos membres" index. Only cover images are
      * fetched; the remaining photos are loaded on the dedicated member page.
+     * Cards are ordered alphabetically (last name, then first name), matching
+     * the public "Nos membres" page and the builder's member index.
      *
      * @return array<int, array<string, mixed>>
      */
@@ -1117,7 +1388,7 @@ class MemberService
         $cards = [];
         $coverIds = [];
 
-        foreach (self::publishedProfilePresentations() as $item) {
+        foreach (self::publishedProfilePresentations(true) as $item) {
             $profile = $item['profile'];
             $presentation = $item['presentation'];
             $snapshot = $presentation->getDecodedSnapshot();
@@ -1620,6 +1891,7 @@ class MemberService
         string $textSide = 'left',
         int $textWidth = 40,
         array $presentationOptions = [],
+        ?int $sortOrder = null,
     ): array {
         $errors = [];
         $title = trim($title);
@@ -1699,6 +1971,7 @@ class MemberService
             ? null
             : \humhub\modules\vitrine\components\GalleryPresentation::decodePresentationOptions($series->presentation_options ?? null);
         $oldCoverImageId = $isNew ? null : ((int)$series->cover_image_id ?: null);
+        $oldSortOrder = $isNew ? null : (int)$series->sort_order;
         $oldIds = $isNew
             ? []
             : array_map('intval', $series->getPhotos()->select('image_id')->orderBy(['sort_order' => SORT_ASC, 'id' => SORT_ASC])->column());
@@ -1715,8 +1988,14 @@ class MemberService
 
         try {
             if ($isNew) {
-                $maxSort = MemberSeries::find()->where(['profile_id' => $profile->id])->max('sort_order');
-                $series->sort_order = $maxSort === null ? 0 : (int)$maxSort + 1;
+                if ($sortOrder !== null) {
+                    $series->sort_order = max(0, $sortOrder);
+                } else {
+                    $maxSort = MemberSeries::find()->where(['profile_id' => $profile->id])->max('sort_order');
+                    $series->sort_order = $maxSort === null ? 0 : (int)$maxSort + 1;
+                }
+            } elseif ($sortOrder !== null) {
+                $series->sort_order = max(0, $sortOrder);
             }
 
             $series->save(false);
@@ -1739,6 +2018,7 @@ class MemberService
                 || $oldTextWidth !== $textWidth
                 || $oldPresentationOptions !== $presentationOptions
                 || $oldCoverImageId !== $coverImageId
+                || ($sortOrder !== null && $oldSortOrder !== max(0, $sortOrder))
                 || $oldIds !== $postedIds;
             if ($changed) {
                 $profile->markDraftAfterEdit();

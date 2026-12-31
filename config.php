@@ -5,7 +5,6 @@ use humhub\modules\calendar\models\CalendarEntry;
 use humhub\modules\dashboard\widgets\Sidebar;
 use humhub\modules\gallery_plus\components\GalleryFilterRegistry;
 use humhub\modules\gallery_plus\components\GalleryImageFormEvent;
-use humhub\modules\space\widgets\Menu;
 use humhub\modules\user\widgets\AccountTopMenu;
 use humhub\modules\vitrine\Events;
 use humhub\widgets\TopMenu;
@@ -29,12 +28,12 @@ return [
         'vitrine/media/post-file/<id:\d+>' => 'vitrine/media/post-file',
         'vitrine/media/portrait/<id:\d+>' => 'vitrine/media/portrait',
         'vitrine/media/brand-logo' => 'vitrine/media/brand-logo',
+        'vitrine/media/text-file/<id:\d+>' => 'vitrine/media/text-file',
         'vitrine/media/<id:\d+>' => 'vitrine/media/index',
     ],
     'events' => [
         [TopMenu::class, TopMenu::EVENT_INIT, [Events::class, 'onTopMenuInit']],
         [AccountTopMenu::class, AccountTopMenu::EVENT_INIT, [Events::class, 'onAccountTopMenuInit']],
-        [Menu::class, Menu::EVENT_INIT, [Events::class, 'onSpaceMenuInit']],
         [AdminMenu::class, AdminMenu::EVENT_RUN, [Events::class, 'onAdminMenuInit']],
         [Sidebar::class, Sidebar::EVENT_INIT, [Events::class, 'onDashboardSidebarInit']],
         [GalleryImageFormEvent::class, 'render', [Events::class, 'onGalleryImageFormRender']],

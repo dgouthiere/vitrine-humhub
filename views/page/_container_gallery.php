@@ -7,7 +7,7 @@ use humhub\modules\vitrine\components\GalleryPresentation;
 
 $settings = is_array($container['settings'] ?? null) ? $container['settings'] : [];
 $content = is_array($container['content'] ?? null) ? $container['content'] : [];
-$width = in_array($settings['width'] ?? 'wide', ['normal', 'wide'], true) ? ($settings['width'] ?? 'wide') : 'wide';
+$width = in_array($settings['width'] ?? 'wide', ['narrow', 'normal', 'wide'], true) ? ($settings['width'] ?? 'wide') : 'wide';
 $mode = GalleryPresentation::normalize($settings['display'] ?? $settings['display_mode'] ?? 'masonry');
 $columns = (int)($settings['columns'] ?? 3);
 $columns = in_array($columns, [2, 3, 4], true) ? $columns : 3;
@@ -17,13 +17,13 @@ $textSide = GalleryPresentation::normalizeTextSide($settings['text_side'] ?? nul
 $textWidth = GalleryPresentation::normalizeTextWidth($settings['text_width'] ?? null);
 $presentationOptions = GalleryPresentation::normalizePresentationOptions($settings['presentation_options'] ?? []);
 $images = is_array($content['images'] ?? null) ? $content['images'] : [];
-$usesIntro = in_array($mode, ['editorial', 'text_image'], true);
+$usesIntro = in_array($mode, ['editorial', 'text_image', 'text_image_frame'], true);
 $intro = $usesIntro ? $subtitle : '';
 $headSubtitle = $usesIntro ? '' : $subtitle;
 
 $containerClass = 'vt-section vt-section--' . $width;
 ?>
-<section class="<?= Html::encode($containerClass) ?>">
+<section class="<?= Html::encode($containerClass) ?>" data-vt-container-id="<?= (int)($container['id'] ?? 0) ?>">
     <?php if ($title !== '' || $headSubtitle !== ''): ?>
         <div class="vt-section__head">
             <div>

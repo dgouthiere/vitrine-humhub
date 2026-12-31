@@ -215,6 +215,8 @@ class PageBuilder
                 $content['members'] = MemberService::publishedMemberCards(true);
             } elseif ($container->type === Container::TYPE_BLOG) {
                 $content['blog'] = BlogService::resolveContainer($content);
+            } elseif ($container->type === Container::TYPE_EDITORIAL_TEXT) {
+                $content = TextService::resolveContainerContent($content);
             }
 
             $data['containers'][] = [
@@ -294,6 +296,8 @@ class PageBuilder
                 $content['members'] = MemberService::publishedMemberCards(true);
             } elseif ($type === Container::TYPE_BLOG) {
                 $content['blog'] = BlogService::resolveContainer($content);
+            } elseif ($type === Container::TYPE_EDITORIAL_TEXT) {
+                $content = TextService::resolveContainerContent($content);
             }
 
             $containers[] = [

@@ -27,25 +27,8 @@ async function visibleBrokenImages(page) {
   }).length);
 }
 
-async function expectPresentationAligned(scope) {
-  const row = scope.locator('.vt-presentation-row').first();
-  await row.locator('select').first().waitFor({ state: 'visible' });
-  const boxes = await row.locator('select, .vt-presentation-help').evaluateAll((elements) => elements.slice(0, 2).map((element) => {
-    const rect = element.getBoundingClientRect();
-    return { height: rect.height, top: rect.top };
-  }));
-
-  if (boxes.length < 2) {
-    throw new Error('Le champ Présentation ou son explication est introuvable.');
-  }
-  if (Math.abs(boxes[0].height - boxes[1].height) > 1 || Math.abs(boxes[0].top - boxes[1].top) > 1) {
-    throw new Error(`Présentation et explication non alignées : ${JSON.stringify(boxes)}`);
-  }
-}
-
 module.exports = {
   collectErrors,
   hasHorizontalOverflow,
   visibleBrokenImages,
-  expectPresentationAligned,
 };

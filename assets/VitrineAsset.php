@@ -21,6 +21,7 @@ class VitrineAsset extends AssetBundle
         'css/events.css',
         'css/lightbox.css',
         'css/admin.css',
+        'css/workbench.css',
         'css/member-blocks.css',
         'css/member-area.css',
         'css/member-pages.css',
@@ -31,12 +32,12 @@ class VitrineAsset extends AssetBundle
         'css/admin-media.css',
         'css/shared-controls.css',
         'css/feed.css',
-        'css/builder-overlays.css',
     ];
 
     public $js = [
         'js/vitrine.js',
         'js/vitrine-admin.js',
+        'js/vitrine-workbench.js',
     ];
 
     public $jsOptions = [

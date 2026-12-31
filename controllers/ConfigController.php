@@ -30,8 +30,12 @@ class ConfigController extends Controller
             $model->brandLogo = UploadedFile::getInstance($model, 'brandLogo');
             if ($model->save()) {
                 $this->view->saved();
+                $tab = (string)Yii::$app->request->post('tab', 'identite');
+                if (!in_array($tab, ['identite', 'accueil', 'limites', 'presentations'], true)) {
+                    $tab = 'identite';
+                }
 
-                return $this->redirect(Url::to(['/vitrine/config']));
+                return $this->redirect(Url::to(['/vitrine/config', 'tab' => $tab]));
             }
         }
 

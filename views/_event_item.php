@@ -37,6 +37,7 @@ $textSide = GalleryPresentation::normalizeTextSide($event['text_side'] ?? null);
 $textWidth = GalleryPresentation::normalizeTextWidth($event['text_width'] ?? null);
 $presentationOptions = GalleryPresentation::normalizePresentationOptions($event['presentation_options'] ?? []);
 $isClassic = $presentation === EventPoster::PRESENTATION_CLASSIC;
+$isTextImage = in_array($presentation, [GalleryPresentation::TEXT_IMAGE_MODE, GalleryPresentation::TEXT_IMAGE_FRAME_MODE], true);
 
 $galleryImages = [];
 $rawImages = $hasIllustration ? array_merge([$illustration], $otherImages) : $otherImages;
@@ -198,7 +199,7 @@ if (!$isClassic) {
                 <p class="vt-event__meta"><?= Html::encode(implode(' · ', $meta)) ?></p>
             <?php endif; ?>
 
-            <?php if ($presentation !== GalleryPresentation::TEXT_IMAGE_MODE && $fullDescription !== ''): ?>
+            <?php if (!$isTextImage && $fullDescription !== ''): ?>
                 <p class="vt-event__description"><?= nl2br(Html::encode($fullDescription)) ?></p>
             <?php endif; ?>
 
@@ -211,7 +212,7 @@ if (!$isClassic) {
                         'intro' => '',
                         'textSide' => $textSide,
                         'textWidth' => $textWidth,
-                        'textBody' => $presentation === GalleryPresentation::TEXT_IMAGE_MODE ? $fullDescription : null,
+                        'textBody' => $isTextImage ? $fullDescription : null,
                         'presentationOptions' => $presentationOptions,
                         'vellumDurationMs' => 1100,
                         'emptyText' => '',
@@ -219,7 +220,7 @@ if (!$isClassic) {
                         'eager' => false,
                     ]) ?>
                 </div>
-            <?php elseif ($presentation === GalleryPresentation::TEXT_IMAGE_MODE && $fullDescription !== ''): ?>
+            <?php elseif ($isTextImage && $fullDescription !== ''): ?>
                 <p class="vt-event__description"><?= nl2br(Html::encode($fullDescription)) ?></p>
             <?php endif; ?>
 

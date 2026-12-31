@@ -6,13 +6,13 @@ use humhub\helpers\Html;
 
 $settings = is_array($container['settings'] ?? null) ? $container['settings'] : [];
 $content = is_array($container['content'] ?? null) ? $container['content'] : [];
-$width = in_array($settings['width'] ?? 'normal', ['normal', 'wide'], true) ? ($settings['width'] ?? 'normal') : 'normal';
+$width = in_array($settings['width'] ?? 'normal', ['narrow', 'normal', 'wide'], true) ? ($settings['width'] ?? 'normal') : 'normal';
 $title = trim((string)($content['title'] ?? ''));
 $subtitle = trim((string)($content['subtitle'] ?? ''));
 $showLink = !empty($content['show_link']);
 $events = is_array($content['events'] ?? null) ? $content['events'] : [];
 ?>
-<section class="vt-section vt-section--<?= Html::encode($width) ?>">
+<section class="vt-section vt-section--<?= Html::encode($width) ?>" data-vt-container-id="<?= (int)($container['id'] ?? 0) ?>">
     <?php if ($title !== '' || $subtitle !== ''): ?>
         <div class="vt-section__head">
             <div>
