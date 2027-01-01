@@ -298,6 +298,14 @@
         }
 
         /* ------------------------------------------- Aperçu Bureau à l'échelle */
+        var desktopPreviewRaf = 0;
+        function scheduleDesktopPreview() {
+            if (desktopPreviewRaf) return;
+            desktopPreviewRaf = window.requestAnimationFrame(function () {
+                desktopPreviewRaf = 0;
+                layoutDesktopPreview();
+            });
+        }
         function layoutDesktopPreview() {
             var desktop = state.format === 'desktop';
             if (!desktop) {
@@ -752,6 +760,7 @@
             }
             state.frameReady = true;
             els.loader.hidden = true;
+            scheduleDesktopPreview();
             sendMode();
             if (state.selectedId) sendSelect(state.selectedId, true);
         }
@@ -762,6 +771,7 @@
             }
             state.frameReady = true;
             els.loader.hidden = true;
+            scheduleDesktopPreview();
             window.setTimeout(function () {
                 sendMode();
                 if (state.selectedId) sendSelect(state.selectedId, true);
@@ -3489,8 +3499,19 @@
         window.addEventListener('resize', function () {
             if (state.format !== 'desktop') return;
             window.clearTimeout(desktopResizeTimer);
-            desktopResizeTimer = window.setTimeout(layoutDesktopPreview, 80);
+            desktopResizeTimer = window.setTimeout(scheduleDesktopPreview, 80);
         });
+
+        // The preview height depends on the stage size, which can change without
+        // a window resize (tab revealed, admin layout, panel resized...).
+        if (typeof window.ResizeObserver === 'function' && els.stageScroll) {
+            if (root._vtbStageResizeObserver) {
+                try { root._vtbStageResizeObserver.disconnect(); } catch (e) {}
+            }
+            var stageResizeObserver = new window.ResizeObserver(scheduleDesktopPreview);
+            stageResizeObserver.observe(els.stageScroll);
+            root._vtbStageResizeObserver = stageResizeObserver;
+        }
 
         // Drag & drop ghost preview cleanup on window blur
         window.addEventListener('blur', function () { if (state.ghostTemplate) clearGhostTemplate(); });
@@ -3545,6 +3566,11 @@
         renderPlan();
         renderInspector();
         updateChrome();
+        window.requestAnimationFrame(scheduleDesktopPreview);
+        window.addEventListener('load', scheduleDesktopPreview, { once: true });
+        if (document.fonts && document.fonts.ready && typeof document.fonts.ready.then === 'function') {
+            document.fonts.ready.then(scheduleDesktopPreview).catch(function () {});
+        }
         function syncInitialFrame() {
             if (state.frameReady) return;
             sendMode();

@@ -29,7 +29,7 @@ test('hub Vitrine & Galeries : onglets, ancres, galeries et raccourcis HumHub', 
   const errors = collectErrors(page);
 
   await page.goto('/vitrine/admin');
-  await expect(page.locator('.vtb-hub-tabs .vtb-hub-tab')).toHaveText([
+  await expect(page.locator('.vt-hub-tabs .nav-link')).toHaveText([
     'Constructeur',
     'Bibliothèque éditoriale',
     'Membres',
@@ -38,11 +38,9 @@ test('hub Vitrine & Galeries : onglets, ancres, galeries et raccourcis HumHub', 
     'Réglage',
     'Paramètres généraux Humhub',
   ]);
-  await expect(page.locator('.vtb-hub-tabs .vtb-hub-tab.is-active')).toHaveText('Constructeur');
-  await expect(page.locator('.vtb-hub-brand')).toContainText('Vitrine & Galeries');
-  await expect(page.locator('.vtb-hub-bar .vtb-hub-logo')).toHaveCount(0);
-  await expect(page.locator('.vtb-root-crumbs .vtw-crumb.is-current')).toHaveText('Vitrine');
-  await expect(page.locator('.vtb-root-title')).toHaveText('Pages du site public');
+  await expect(page.locator('.vt-hub-tabs .nav-link.active')).toHaveText('Constructeur');
+  await expect(page.locator('.vt-admin .panel-heading')).toContainText('Pages du site public');
+  await expect(page.locator('.vtb-root-title, .vtb-hub-bar')).toHaveCount(0);
   expect(await page.locator('a', { hasText: 'Constructeur Vitrine' }).count()).toBe(0);
 
   await page.goto('/vitrine/config');
@@ -601,6 +599,22 @@ test('constructeur de pages : aperçu déplafonné et mode Bureau à l’échell
   expect(desktop.frameWidth).toBeGreaterThanOrEqual(1270);
   expect(desktop.transform).toMatch(/^scale\(/);
   expect(desktop.wrapWidth).toBeLessThanOrEqual(desktop.stageWidth);
+
+  const previewFit = () => page.evaluate(() => {
+    const scroll = document.querySelector('.vtb-stage-scroll');
+    const wrap = document.querySelector('#vtb-preview-wrap');
+    const cs = window.getComputedStyle(scroll);
+    const expected = scroll.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+    return { wrap: Math.round(wrap.getBoundingClientRect().height), expected: Math.round(expected) };
+  });
+  const fitBefore = await previewFit();
+  expect(Math.abs(fitBefore.wrap - fitBefore.expected)).toBeLessThanOrEqual(1);
+  await page.evaluate(() => { document.querySelector('#vtb-app').style.height = '760px'; });
+  await expect.poll(async () => {
+    const fit = await previewFit();
+    return Math.abs(fit.wrap - fit.expected);
+  }).toBeLessThanOrEqual(1);
+  await page.evaluate(() => { document.querySelector('#vtb-app').style.height = ''; });
 
   await page.locator('[data-vtb-mode="mobile"]').click();
   await page.waitForTimeout(250);

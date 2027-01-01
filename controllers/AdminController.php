@@ -64,8 +64,6 @@ class AdminController extends Controller
             $pageChanges[(int)$page->id] = PageChangeService::pageChanges($page);
         }
 
-        $this->subLayout = null;
-
         return $this->render('index', [
             'pages' => $pages,
             'pageChanges' => $pageChanges,

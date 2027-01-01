@@ -2,7 +2,6 @@
 
 use humhub\helpers\Html;
 use humhub\modules\vitrine\assets\VitrineAsset;
-use humhub\modules\vitrine\assets\VitrineBuilderAsset;
 use humhub\modules\vitrine\models\Page;
 use yii\helpers\Url;
 
@@ -10,21 +9,12 @@ use yii\helpers\Url;
 /* @var $pageChanges array<int, array{items: array<int, array<string, mixed>>, oldest_at: string|null, has_changes: bool}> */
 
 VitrineAsset::register($this);
-VitrineBuilderAsset::register($this);
 $csrf = Html::hiddenInput(Yii::$app->request->csrfParam, Yii::$app->request->csrfToken);
 ?>
-<div class="vtb-app vtb-root-app">
-    <?= $this->render('_vtb_hub_bar', ['activeTab' => 'pages']) ?>
-    <main class="vtb-root-main">
-        <div class="vtb-root-wrap">
-            <div class="vtb-root-crumbs">
-                <?= $this->render('@vitrine/views/_workbench_crumbs', ['crumbs' => [
-                    ['label' => 'Vitrine', 'current' => true],
-                ]]) ?>
-            </div>
-            <h1 class="vtb-root-title">Pages du site public</h1>
 <div class="vt-admin">
+    <?= $this->render('@vitrine/views/admin/_hub_tabs') ?>
     <div class="panel panel-default">
+        <div class="panel-heading"><strong>Pages du site public</strong></div>
         <div class="panel-body">
             <div class="vt-admin-toolbar">
                 <div class="d-flex flex-wrap gap-2 align-items-center">
@@ -125,7 +115,4 @@ $csrf = Html::hiddenInput(Yii::$app->request->csrfParam, Yii::$app->request->csr
             <?php endif; ?>
         </div>
     </div>
-</div>
-        </div>
-    </main>
 </div>
