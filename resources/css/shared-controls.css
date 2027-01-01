@@ -2,7 +2,7 @@
 
 .vt-photo-composer__status {
     margin: 0 0 8px;
-    color: #1e6b3a;
+    color: var(--hh-text-color-success);
     font-size: 0.82rem;
     font-weight: 600;
 }
@@ -14,18 +14,18 @@
 .vt-photo-composer__js-warning {
     margin: 0 0 10px;
     padding: 8px 10px;
-    border: 1px solid #e0b252;
+    border: 1px solid var(--bs-warning);
     border-radius: 6px;
-    background: #fff8e1;
-    color: #6b4e00;
+    background: var(--bs-warning-bg-subtle);
+    color: var(--hh-text-color-warning);
     font-size: 0.82rem;
     line-height: 1.4;
 }
 
 .vt-composer-item.is-just-added {
-    outline: 3px solid #2e7d32;
+    outline: 3px solid var(--hh-text-color-success);
     outline-offset: 2px;
-    box-shadow: 0 0 0 5px rgba(46, 125, 50, 0.16);
+    box-shadow: 0 0 0 5px color-mix(in srgb, var(--bs-success) 16%, transparent);
 }
 
 /* Presentation explanation box */
@@ -35,10 +35,10 @@
     align-items: center;
     min-height: 42px;
     padding: 8px 12px;
-    border: 1px solid #e1e4e6;
+    border: 1px solid var(--bs-border-color);
     border-radius: 6px;
-    background: #f7f9fa;
-    color: #4a4a4a;
+    background: var(--hh-background-color-secondary);
+    color: var(--hh-text-color-default);
     font-size: 0.86rem;
     line-height: 1.45;
 }
@@ -91,8 +91,8 @@
     padding: 0;
     border: 0;
     border-radius: 10px;
-    background: #ffffff;
-    color: #212529;
+    background: var(--hh-background-color-main);
+    color: var(--hh-text-color-main);
     box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
 }
 
@@ -107,14 +107,14 @@
 
 .vt-confirm-dialog__title {
     margin: 0 0 10px;
-    color: #212529;
+    color: var(--hh-text-color-main);
     font-size: 1.1rem;
     font-weight: 600;
 }
 
 .vt-confirm-dialog__message {
     margin: 0 0 18px;
-    color: #495057;
+    color: var(--hh-text-color-default);
     line-height: 1.5;
 }
 

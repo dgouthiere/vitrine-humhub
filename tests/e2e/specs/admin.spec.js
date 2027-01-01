@@ -656,11 +656,13 @@ test('constructeur de pages : conformité HumHub, base 14 px et sans blocs Aide'
     return {
       fontSize: cs.fontSize,
       accent: cs.getPropertyValue('--vtb-gold').trim(),
+      primary: cs.getPropertyValue('--bs-primary').trim(),
       small,
     };
   });
   expect(style.fontSize).toBe('14px');
-  expect(style.accent).toBe('#2f7fb6');
+  expect(style.primary).not.toBe('');
+  expect(style.accent).toBe(style.primary);
   expect(style.small).toEqual([]);
 
   await expect(page.locator('#vtb-inspector details.vtb-help')).toHaveCount(0);

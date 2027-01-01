@@ -13,8 +13,8 @@
     align-items: center;
     padding: 2px 8px;
     border-radius: 999px;
-    background: #e6f4ea;
-    color: #1e6b3a;
+    background: var(--bs-success-bg-subtle);
+    color: var(--hh-text-color-success);
     font-size: 0.72rem;
     font-weight: 600;
     letter-spacing: 0.04em;
@@ -24,9 +24,9 @@
 .vt-post-vitrine-edit {
     margin-top: 16px;
     padding: 12px 14px;
-    border: 1px solid #dde3e7;
+    border: 1px solid var(--bs-border-color);
     border-radius: 6px;
-    background: #f7f9fa;
+    background: var(--hh-background-color-secondary);
 }
 
 .vt-post-vitrine-edit:empty {
@@ -47,7 +47,7 @@
 
 .vt-post-vitrine-edit__feedback {
     margin-top: 4px;
-    color: #a94442;
+    color: var(--bs-danger);
 }
 
 .vt-post-vitrine-edit__feedback:empty {
