@@ -1,6 +1,7 @@
 ﻿<?php
 
 use humhub\helpers\Html;
+use humhub\modules\ui\icon\widgets\Icon;
 use humhub\modules\vitrine\assets\VitrineAsset;
 use humhub\modules\vitrine\components\GalleryPhotoService;
 use humhub\modules\vitrine\models\MemberProfile;
@@ -148,7 +149,7 @@ $memberChanges = is_array($memberChanges ?? null) ? $memberChanges : [];
                                             data-vt-member-drag-handle
                                             title="Glisser pour réordonner"
                                             aria-label="Glisser pour réordonner <?= Html::encode($name) ?>"
-                                        ><i class="fa fa-bars" aria-hidden="true"></i></span>
+                                        ><?= Icon::get('bars') ?></span>
                                         <?php if ($portraitUrl !== ''): ?>
                                             <img class="vt-admin-member-thumb" src="<?= Html::encode($portraitUrl) ?>" alt="" loading="lazy" decoding="async">
                                         <?php endif; ?>

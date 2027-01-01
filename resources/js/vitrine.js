@@ -284,8 +284,80 @@
         });
     }
 
+    function escapeConfirmHtml(value) {
+        return String(value === null || value === undefined ? '' : value)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#039;');
+    }
+
+    function getHumhubModal() {
+        try {
+            if (window.humhub && typeof window.humhub.require === 'function') {
+                var modal = window.humhub.require('ui.modal');
+                if (modal && typeof modal.confirm === 'function') {
+                    return modal;
+                }
+            }
+        } catch (exception) {
+            return null;
+        }
+
+        return null;
+    }
+
+    function configureGlobalConfirmCancel(singleButton) {
+        var modal = document.getElementById('globalModalConfirm');
+
+        if (!modal) {
+            return;
+        }
+
+        var cancel = modal.querySelector('[data-modal-cancel]');
+
+        if (!cancel) {
+            return;
+        }
+
+        cancel.hidden = !!singleButton;
+
+        if (singleButton) {
+            var restore = function () {
+                cancel.hidden = false;
+                modal.removeEventListener('hidden.bs.modal', restore);
+            };
+            modal.addEventListener('hidden.bs.modal', restore);
+        }
+    }
+
     function askConfirm(message, options) {
         options = options || {};
+
+        var humhubModal = getHumhubModal();
+        if (humhubModal) {
+            return new Promise(function (resolve) {
+                configureGlobalConfirmCancel(!!options.singleButton);
+
+                var config = {
+                    header: escapeConfirmHtml(options.title || "Confirmer l'action"),
+                    body: '<p class="mb-0">' + escapeConfirmHtml(message) + '</p>',
+                    confirmText: options.confirmText || options.okText || 'Confirmer',
+                    cancelText: options.cancelText || 'Annuler'
+                };
+
+                try {
+                    humhubModal.confirm(config).then(function (confirmed) {
+                        resolve(!!confirmed);
+                    }, function () {
+                        resolve(false);
+                    });
+                } catch (exception) {
+                    resolve(false);
+                }
+            });
+        }
 
         return new Promise(function (resolve) {
             var dialog = document.createElement('dialog');

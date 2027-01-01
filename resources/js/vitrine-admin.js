@@ -6,8 +6,12 @@
     }
 
     var bindLiveControl = window.VitrineRuntime.bindLiveControl;
-    var askConfirm = window.VitrineRuntime.askConfirm;
-    var askAlert = window.VitrineRuntime.askAlert;
+    var askConfirm = function (message, options) {
+        return window.VitrineRuntime.askConfirm(message, options);
+    };
+    var askAlert = function (message) {
+        return window.VitrineRuntime.askAlert(message);
+    };
 
     function installPostTagDelegation() {
         if (window.vtPostTagDelegated === true) {

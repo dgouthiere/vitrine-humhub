@@ -1,6 +1,7 @@
 <?php
 
 use humhub\helpers\Html;
+use humhub\modules\ui\icon\widgets\Icon;
 use humhub\modules\vitrine\assets\VitrineAsset;
 use humhub\modules\vitrine\models\Page;
 use yii\helpers\Url;
@@ -30,7 +31,7 @@ $csrf = Html::hiddenInput(Yii::$app->request->csrfParam, Yii::$app->request->csr
                 <p class="text-body-secondary mb-0">Aucune page pour l’instant. Créez une première page pour construire la vitrine.</p>
             <?php else: ?>
                 <p class="text-body-secondary small">
-                    Glissez une page par sa poignée <span class="vt-drag-handle-example" aria-hidden="true"><i class="fa fa-bars"></i></span> pour modifier l’ordre du menu.
+                    Glissez une page par sa poignée <span class="vt-drag-handle-example" aria-hidden="true"><?= Icon::get('bars') ?></span> pour modifier l’ordre du menu.
                 </p>
                 <div class="table-responsive">
                     <table class="table align-middle mb-0">
@@ -71,7 +72,7 @@ $csrf = Html::hiddenInput(Yii::$app->request->csrfParam, Yii::$app->request->csr
                                             data-vt-page-drag-handle
                                             title="Glisser pour réordonner"
                                             aria-label="Glisser pour réordonner la page <?= Html::encode($page->title) ?>"
-                                        ><i class="fa fa-bars" aria-hidden="true"></i></span>
+                                        ><?= Icon::get('bars') ?></span>
                                         <strong><?= Html::encode($page->title) ?></strong>
                                         <?php if (!(bool)$page->show_in_menu): ?>
                                             <span class="badge text-bg-light ms-1">Hors menu</span>

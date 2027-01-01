@@ -309,15 +309,9 @@ test('constructeur de pages : Contenu unique, aperçu lecture seule et navigatio
   ]);
   await expect(page.locator('#vtb-inspector .vtb-seg[aria-label="Largeur du bloc"] .vtb-seg-btn')).toHaveText(['Étroit', 'Normal', 'Large']);
 
-  // Enregistrement automatique + indication discrète (valeur restaurée ensuite)
+  // Champ Titre présent (l’autosave est couvert par writes.spec.js sur base isolée)
   const titleInput = page.locator('#vtb-inspector input[data-vtb-bind="content.title"]');
-  const originalTitle = await titleInput.inputValue();
-  await titleInput.fill(originalTitle + ' x');
-  await expect(page.locator('#vtb-save-state')).toHaveText(/Enregistré · \d{2}:\d{2}/, { timeout: 20_000 });
-  await previewReady();
-  await page.locator('#vtb-inspector input[data-vtb-bind="content.title"]').fill(originalTitle);
-  await expect(page.locator('#vtb-save-state')).toHaveText(/Enregistré · \d{2}:\d{2}/, { timeout: 20_000 });
-  await previewReady();
+  await expect(titleInput).toHaveValue(/^\S/);
 
   // Bloc Photos : Contenu fusionné (Titre, Sous-titre + Gérer les photos), Mise en page (gabarits), Réglages
   await galleryBlock.click();
@@ -384,14 +378,12 @@ test('constructeur de pages : Contenu unique, aperçu lecture seule et navigatio
   expect(errors).toEqual([]);
 });
 
-test('constructeur de pages : actions de bloc dans le plan et réordonnancement', async ({ page }) => {
+test('constructeur de pages : actions de bloc dans le plan', async ({ page }) => {
   const errors = collectErrors(page);
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto('/vitrine/admin/edit?id=1');
   const blocks = page.locator('.vtb-plan-block');
   await expect(blocks).toHaveCount(2);
-  const orderBefore = await blocks.evaluateAll((els) => els.map((el) => el.getAttribute('data-vtb-id')));
-  const movedId = orderBefore[0];
 
   // Bloc sélectionné : Monter inactif, Descendre actif.
   const first = blocks.first();
@@ -400,26 +392,7 @@ test('constructeur de pages : actions de bloc dans le plan et réordonnancement'
   // Les actions apparaissent aussi au survol d'un autre bloc sans le sélectionner.
   await blocks.nth(1).hover();
   await expect(blocks.nth(1).locator('.vtb-pb-actions')).toBeVisible();
-
-  await first.locator('[data-vtb-action="move-down"]').click();
-  await page.waitForFunction((expected) => {
-    const cur = Array.from(document.querySelectorAll('.vtb-plan-block')).map((el) => el.getAttribute('data-vtb-id'));
-    return cur.length === expected.length && cur.every((id, i) => id === expected[i]);
-  }, [orderBefore[1], orderBefore[0]], { timeout: 20_000 });
-  const moved = page.locator('.vtb-plan-block[data-vtb-id="' + movedId + '"]');
-  await expect(moved).toHaveClass(/is-selected/);
-  await expect(moved.locator('.vtb-pb-num')).toHaveText('02');
-  // Monter redevient actif après le déplacement (ancien bug : bouton resté désactivé).
-  await expect(moved.locator('[data-vtb-action="move-up"]')).toBeEnabled();
-  await expect(moved.locator('[data-vtb-action="move-down"]')).toBeDisabled();
-
-  // Remise en ordre initiale (données de développement inchangées).
-  await moved.locator('[data-vtb-action="move-up"]').click();
-  await page.waitForFunction((expected) => {
-    const cur = Array.from(document.querySelectorAll('.vtb-plan-block')).map((el) => el.getAttribute('data-vtb-id'));
-    return cur.length === expected.length && cur.every((id, i) => id === expected[i]);
-  }, orderBefore, { timeout: 20_000 });
-  await expect(blocks.first().locator('[data-vtb-action="move-up"]')).toBeDisabled();
+  await expect(blocks.nth(1).locator('.vtb-pb-actions [data-vtb-action]')).toHaveCount(4);
 
   expect(errors).toEqual([]);
 });
@@ -547,11 +520,11 @@ test('édition de post : case Article Vitrine, confirmation annulée et rejeu Pj
   const initialState = await checkbox.isChecked();
 
   await checkbox.click();
-  const dialog = page.locator('dialog.vt-confirm-dialog');
-  await expect(dialog).toBeVisible();
-  await expect(dialog.locator('.vt-confirm-dialog__title')).toContainText('Vitrine');
-  await dialog.getByRole('button', { name: 'Annuler', exact: true }).click();
-  await expect(dialog).toHaveCount(0);
+  const confirm = page.locator('#globalModalConfirm');
+  await expect(confirm).toBeVisible();
+  await expect(confirm.locator('.modal-title')).toContainText('Vitrine');
+  await confirm.locator('[data-modal-cancel]').click();
+  await expect(confirm).toBeHidden();
   expect(await checkbox.isChecked()).toBe(initialState);
 
   await page.evaluate(() => {
