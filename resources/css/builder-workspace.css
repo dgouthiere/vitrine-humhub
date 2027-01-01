@@ -108,7 +108,7 @@
 .vtb-pm-head { width: 100%; display: flex; align-items: center; gap: 5px; padding: 6px 4px; border-radius: 6px; text-align: left; transition: background .12s }
 .vtb-pm-head:hover { background: var(--vtb-paper-2) }
 .vtb-pm-chevron { flex: 0 0 auto; width: 13px; height: 13px; display: grid; place-items: center; color: var(--vtb-muted); transition: transform .16s ease }
-.vtb-pm-chevron svg { width: 10px; height: 10px }
+.vtb-pm-chevron .fa { font-size: 10px; line-height: 1; }
 .vtb-plan-members.is-collapsed .vtb-pm-chevron { transform: rotate(-90deg) }
 .vtb-pm-title { font-size: 12px; font-weight: 750; letter-spacing: .95px; text-transform: uppercase; color: var(--vtb-muted); white-space: nowrap }
 .vtb-pm-count { display: inline-grid; place-items: center; min-width: 22px; height: 16px; padding: 0 5px; border-radius: 99px; background: var(--vtb-paper-2); border: 1px solid var(--vtb-line-soft); font-size: 12px; font-weight: 700; color: var(--vtb-muted) }
@@ -120,7 +120,7 @@
 .vtb-pm-row:focus-visible { outline-offset: -2px }
 .vtb-pm-name { flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
 .vtb-pm-open { flex: 0 0 auto; display: inline-grid; place-items: center; width: 16px; height: 16px; color: var(--vtb-muted); opacity: .5; transition: opacity .12s, color .12s }
-.vtb-pm-open svg { width: 11px; height: 11px }
+.vtb-pm-open .fa { font-size: 11px; line-height: 1; }
 .vtb-pm-row:hover .vtb-pm-open, .vtb-pm-row:focus-visible .vtb-pm-open { opacity: .9; color: var(--vtb-ink) }
 
 /* Index des articles du Journal, sous un bloc Journal */
@@ -128,7 +128,7 @@
 .vtb-jm-head { width: 100%; display: flex; align-items: center; gap: 5px; padding: 6px 4px; border-radius: 6px; text-align: left; transition: background .12s }
 .vtb-jm-head:hover { background: var(--vtb-paper-2) }
 .vtb-jm-chevron { flex: 0 0 auto; width: 13px; height: 13px; display: grid; place-items: center; color: var(--vtb-muted); transition: transform .16s ease }
-.vtb-jm-chevron svg { width: 10px; height: 10px }
+.vtb-jm-chevron .fa { font-size: 10px; line-height: 1; }
 .vtb-plan-journal.is-collapsed .vtb-jm-chevron { transform: rotate(-90deg) }
 .vtb-jm-title { font-size: 12px; font-weight: 750; letter-spacing: .95px; text-transform: uppercase; color: var(--vtb-muted); white-space: nowrap }
 .vtb-jm-count { display: inline-grid; place-items: center; min-width: 22px; height: 16px; padding: 0 5px; border-radius: 99px; background: var(--vtb-paper-2); border: 1px solid var(--vtb-line-soft); font-size: 12px; font-weight: 700; color: var(--vtb-muted) }
@@ -140,7 +140,7 @@
 .vtb-jm-name { flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 12px; font-weight: 600; letter-spacing: -.05px }
 .vtb-jm-flag { flex: 0 0 auto; display: inline-grid; place-items: center; border-radius: 50%; background: var(--vtb-amber-soft); color: var(--hh-text-color-warning); font-weight: 800; width: 18px; height: 18px; font-size: 12px }
 .vtb-jm-open { flex: 0 0 auto; display: inline-grid; place-items: center; width: 16px; height: 16px; color: var(--vtb-muted); opacity: .5; transition: opacity .12s, color .12s }
-.vtb-jm-open svg { width: 10px; height: 10px }
+.vtb-jm-open .fa { font-size: 10px; line-height: 1; }
 .vtb-jm-row:hover .vtb-jm-open, .vtb-jm-row:focus-visible .vtb-jm-open { opacity: .9; color: var(--vtb-ink) }
 .vtb-insert-slot { display: flex; align-items: center; justify-content: center; position: relative; height: 22px }
 .vtb-insert-slot::before { content: ''; position: absolute; left: 6px; right: 6px; top: 50%; border-top: 1px dashed var(--bs-border-color); opacity: .65; border-top-color: var(--vtb-line) }
@@ -190,11 +190,11 @@
 .vtb-pb-act:hover:not(:disabled) { background: var(--vtb-paper-2); color: var(--vtb-ink) }
 .vtb-pb-act:disabled { opacity: .32; cursor: default }
 .vtb-pb-act.vtb-danger:hover:not(:disabled) { background: var(--vtb-red-soft); color: var(--vtb-red) }
-.vtb-pb-act svg { width: 14px; height: 14px }
+.vtb-pb-act .fa { font-size: 14px; line-height: 1; }
 .vtb-icon-btn-sm { display: grid; place-items: center; border-radius: 6px; color: var(--vtb-muted); width: 32px; height: 32px }
 .vtb-icon-btn-sm:hover { background: var(--vtb-paper-2); color: var(--vtb-ink) }
 .vtb-icon-btn-sm.vtb-danger:hover { background: var(--vtb-red-soft); color: var(--vtb-red) }
-.vtb-icon-btn-sm svg { width: 16px; height: 16px }
+.vtb-icon-btn-sm .fa { font-size: 16px; line-height: 1; }
 .vtb-card { position: relative; background: var(--hh-background-color-main); border: 1px solid var(--vtb-line); margin-bottom: 12px; padding: 14px; border-color: var(--vtb-line); border-radius: 6px }
 .vtb-card-head { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; min-height: 22px }
 .vtb-card-title { white-space: nowrap; font-size: 14px; font-weight: 600; letter-spacing: 0 }
@@ -211,7 +211,7 @@
 .vtb-source-meta { color: var(--vtb-muted); margin-top: 2px; font-size: 12px; line-height: 1.4 }
 .vtb-source-link { display: inline-flex; align-items: center; border: 1px solid var(--vtb-gold-line); border-radius: 6px; transition: background .12s; text-decoration: none; height: 32px; margin-top: 8px; padding: 0 10px; gap: 6px; border-color: var(--vtb-gold-line); background: var(--vtb-gold-soft); font-size: 14px; font-weight: 500; color: var(--bs-primary) }
 .vtb-source-link:hover { text-decoration: none; background: var(--hh-background-color-highlight-soft); color: var(--bs-primary) }
-.vtb-source-link svg { width: 14px; height: 14px }
+.vtb-source-link .fa { font-size: 14px; line-height: 1; }
 .vtb-source-row { align-items: center; justify-content: space-between; margin-top: 10px }
 .vtb-source-row .vtb-source-info { display: flex; flex-direction: column; gap: 2px; min-width: 0 }
 .vtb-source-row .vtb-source-link { flex: 0 0 auto; margin-top: 0 }
@@ -404,7 +404,7 @@
 .vtb-side-callout { display: flex; align-items: flex-start; gap: 7px; border-radius: 6px; padding: 10px 12px; font-size: 12px; line-height: 1.5 }
 .vtb-side-callout.live { border: 1px solid var(--bs-success-border-subtle); background: var(--vtb-gold-soft); border-color: var(--vtb-gold-line); color: var(--bs-primary) }
 .vtb-side-callout.warn { background: var(--vtb-amber-soft); border: 1px solid var(--bs-warning-border-subtle); color: var(--hh-text-color-warning) }
-.vtb-side-callout svg { flex: 0 0 auto; width: 13px; height: 13px; margin-top: 1px }
+.vtb-side-callout .fa { flex: 0 0 auto; font-size: 13px; margin-top: 1px; }
 .vtb-side-callout strong { font-weight: 700 }
 .vtb-card .vtb-ctrl-hint + .vtb-field { margin-top: 9px }
 .vtb-source-error { margin-top: 9px; background: var(--vtb-red-soft); border: 1px solid var(--bs-danger-border-subtle); border-radius: 6px; color: var(--bs-danger); padding: 9px 10px; font-size: 12px; line-height: 1.45 }
@@ -428,7 +428,7 @@
 .vtb-mini-icon:hover:not(:disabled) { background: var(--vtb-paper-2); color: var(--vtb-ink) }
 .vtb-mini-icon.vtb-danger:hover:not(:disabled) { background: var(--vtb-red-soft); color: var(--vtb-red) }
 .vtb-mini-icon:disabled { opacity: .25; cursor: default }
-.vtb-mini-icon svg { width: 14px; height: 14px }
+.vtb-mini-icon .fa { font-size: 14px; line-height: 1; }
 .vtb-src-tools { display: flex; align-items: center; gap: 8px; margin-top: 10px }
 .vtb-search-wrap { position: relative; flex: 1 1 auto; min-width: 0 }
 .vtb-search-wrap input { width: 100%; height: 29px; padding: 0 7px; background: var(--hh-background-color-main); border: 1px solid var(--vtb-line); border-radius: 6px; font-size: 12px; outline: none }
@@ -510,7 +510,7 @@
 .vtb-blog-detail-actions { flex: 0 0 auto; display: flex; flex-direction: column; align-items: flex-end; gap: 8px }
 .vtb-blog-link { display: inline-flex; align-items: center; text-decoration: none; white-space: nowrap; gap: 5px; font-size: 14px; font-weight: 500; color: var(--vtb-gold) }
 .vtb-blog-link:hover { text-decoration: underline }
-.vtb-blog-link svg { width: 14px; height: 14px }
+.vtb-blog-link .fa { font-size: 14px; line-height: 1; }
 .vtb-blog-remove { color: var(--vtb-red); white-space: nowrap; font-size: 14px; font-weight: 500 }
 .vtb-blog-remove:hover { text-decoration: underline }
 .vtb-blog-section { background: var(--hh-background-color-main); border: 1px solid var(--vtb-line); border-radius: 6px; margin-bottom: 12px; padding: 14px; border-color: var(--vtb-line) }

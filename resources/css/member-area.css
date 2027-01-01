@@ -438,7 +438,7 @@ button.vt-member-link {
     display: block;
     width: auto;
     max-width: none;
-    height: var(--vt-row-height);
+    height: var(--vt-row-height, clamp(160px, 15vw, 280px));
     object-fit: contain;
     background: #f2f2f2;
 }
@@ -631,7 +631,7 @@ button.vt-member-link {
     display: block;
     width: auto;
     max-width: none;
-    height: calc(var(--vt-row-height) - 10px);
+    height: calc(var(--vt-row-height, clamp(160px, 15vw, 280px)) - 10px);
     object-fit: contain;
     background: #111111;
 }
@@ -659,7 +659,7 @@ button.vt-member-link {
     display: block;
     width: auto;
     max-width: none;
-    height: var(--vt-row-height);
+    height: var(--vt-row-height, clamp(160px, 15vw, 280px));
     object-fit: contain;
     background: #f4f4f4;
 }
@@ -684,7 +684,7 @@ button.vt-member-link {
 
 .vt-fan {
     position: relative;
-    height: calc(var(--vt-row-height) + 64px);
+    height: calc(var(--vt-row-height, clamp(160px, 15vw, 280px)) + 64px);
     overflow: hidden;
 }
 
@@ -703,7 +703,7 @@ button.vt-member-link {
     display: block;
     width: auto;
     max-width: none;
-    height: var(--vt-row-height);
+    height: var(--vt-row-height, clamp(160px, 15vw, 280px));
     object-fit: contain;
     border-radius: 2px;
     background: #f2f2f2;
@@ -767,7 +767,7 @@ button.vt-member-link {
     }
 
     .vt-fan__item img {
-        height: var(--vt-row-height);
+        height: var(--vt-row-height, clamp(160px, 15vw, 280px));
     }
 }
 

@@ -543,7 +543,7 @@
 .vt-carousel .vt-photo img {
     width: auto;
     max-width: none;
-    height: var(--vt-row-height);
+    height: var(--vt-row-height, clamp(160px, 15vw, 280px));
     object-fit: contain;
 }
 

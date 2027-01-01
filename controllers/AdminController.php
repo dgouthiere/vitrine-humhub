@@ -255,7 +255,19 @@ class AdminController extends Controller
             return $this->builderError($errors[0], $errors);
         }
 
-        return $this->builderWorkspaceResponse($page, ['container_id' => (int)$container->id]);
+        $response = $this->builderWorkspaceResponse($page, ['container_id' => (int)$container->id]);
+        $previewData = PageBuilder::presentDraft($page);
+        foreach ($previewData['containers'] as $item) {
+            if ((int)($item['id'] ?? 0) === (int)$container->id) {
+                $response['preview_html'] = $this->renderPartial('@vitrine/views/page/_container_' . $item['type'], [
+                    'container' => $item,
+                    'pageData' => $previewData,
+                ]);
+                break;
+            }
+        }
+
+        return $response;
     }
 
     public function actionBuilderAdd($id)

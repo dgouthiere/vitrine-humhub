@@ -252,6 +252,18 @@ a.vtw-crumb:hover {
     font-size: 12px;
     font-weight: 600;
 }
+.vtw-preview-canvas,
+.vtb-blog-preview {
+    --vt-ink: #111111;
+    --vt-muted: #6d6d6d;
+    --vt-line: #e5e5e5;
+    --vt-paper: #ffffff;
+    --vt-soft: #f4f4f4;
+    --vt-serif: "Palatino Linotype", "Book Antiqua", Palatino, Georgia, serif;
+    --vt-sans: "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif;
+    --vt-row-height: clamp(160px, 15vw, 280px);
+    --vt-portfolio-height: clamp(120px, 11vw, 180px);
+}
 .vtw-preview-canvas {
     min-height: 260px;
     padding: 16px;

@@ -27,6 +27,9 @@ class VitrineBuilderAsset extends AssetBundle
     ];
 
     public $js = [
+        'js/builder/state.js',
+        'js/builder/bridge.js',
+        'js/builder/inspector.js',
         'js/vitrine-builder.js',
     ];
 
