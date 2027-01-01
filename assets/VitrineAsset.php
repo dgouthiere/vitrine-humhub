@@ -2,6 +2,7 @@
 
 namespace humhub\modules\vitrine\assets;
 
+use humhub\assets\CoreBundleAsset;
 use humhub\components\assets\AssetBundle;
 use yii\web\View;
 
@@ -16,6 +17,10 @@ use yii\web\View;
 class VitrineAsset extends AssetBundle
 {
     public $sourcePath = '@vitrine/resources';
+
+    public $depends = [
+        CoreBundleAsset::class,
+    ];
 
     public $css = [
         'css/presentations.css',
