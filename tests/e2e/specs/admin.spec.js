@@ -697,25 +697,31 @@ test('constructeur série membre : sélecteur de présentation et aperçu fantô
   expect(errors).toEqual([]);
 });
 
-test('constructeur de pages Journal : index des articles, textes et volet de réglages', async ({ page }) => {
+test('constructeur de pages Journal : plan sans doublon et deux niveaux dans le volet gauche', async ({ page }) => {
   const errors = collectErrors(page);
   await page.setViewportSize({ width: 1500, height: 1000 });
   await page.goto('/vitrine/admin/edit?id=2');
 
   await expect(page.locator('.vtb-plan-journal')).toBeVisible();
   await expect(page.locator('.vtb-jm-featured-label')).toHaveText('★ La Une');
-  await expect(page.locator('.vtb-jm-row--featured')).toBeVisible();
-  await expect(page.locator('.vtb-jm-row--featured')).toHaveAttribute('data-vtb-placement', 'featured');
-  await expect(page.locator('.vtb-jm-une')).toHaveCount(1);
-  const planRows = page.locator('.vtb-jm-row');
-  await expect(planRows.first()).toBeVisible();
-  expect(await planRows.count()).toBeGreaterThan(1);
-  expect(await page.locator('.vtb-plan-journal [data-vtb-placement="detail"]').count()).toBeGreaterThan(0);
+  const planNames = page.locator('.vtb-plan-journal .vtb-jm-name');
+  const planTitles = await planNames.allInnerTexts();
+  expect(planTitles.length).toBeGreaterThan(1);
+  expect(planTitles.length).toBe(new Set(planTitles).size); // un seul titre par article dans le plan
+  await expect(page.locator('.vtb-jm-count')).toHaveText(String(planTitles.length - 1)); // groupe = autres articles
+  await expect(page.locator('.vtb-plan-journal .vtb-jm-level-row, .vtb-plan-journal .vtb-jm-levels')).toHaveCount(0);
+  const featuredTitle = planTitles[0];
+  const otherTitle = planTitles[1];
+  const featuredRow = page.locator('.vtb-jm-featured .vtb-jm-row--featured');
+  const otherRow = page.locator('.vtb-plan-journal .vtb-jm-body .vtb-jm-row').first();
+  await expect(featuredRow).toContainText(featuredTitle);
+  await expect(otherRow).toContainText(otherTitle);
   await expect(page.locator('#vtb-inspector')).toContainText('Contenu');
   await expect(page.locator('#vtb-inspector')).not.toContainText('Options avancées');
   await expect(page.locator('#vtb-inspector .vtb-source-link')).toContainText('Gérer les articles');
 
-  await planRows.first().click();
+  // ---- Article en Une : ouverture par le plan, niveau Principal (encart Une) ----
+  await featuredRow.click();
   await expect(page.locator('.vtb-source-modal')).toBeVisible();
   const modalRectBefore = await page.locator('.vtb-source-modal').evaluate((el) => {
     const rect = el.getBoundingClientRect();
@@ -723,20 +729,24 @@ test('constructeur de pages Journal : index des articles, textes et volet de ré
   });
   expect(modalRectBefore.width).toBe(1440);
   expect(modalRectBefore.height).toBeGreaterThanOrEqual(850);
-  await expect(page.locator('.vtb-blog-detail-title')).toBeVisible();
+
+  // Modale à 3 zones : liste des articles à gauche, aperçu central, gabarits à droite
+  const list = page.locator('.vtb-source-modal .vtw-list');
+  const picker = page.locator('.vtb-source-modal [data-vt-picker-root]');
+  const preview = page.locator('[data-vtb-blog-preview]');
+  await expect(list).toBeVisible();
+  await expect(picker).toBeVisible();
+  await expect(page.locator('.vtb-source-modal .vtb-blog-item')).toHaveCount(planTitles.length);
+  await expect(page.locator('.vtb-source-modal .vtb-blog-level')).toHaveCount(planTitles.length * 2);
+  await expect(page.locator('.vtb-blog-placement, .vtb-blog-placement-btn')).toHaveCount(0);
+  await expect(page.locator('.vtb-blog-item-une')).toHaveText('★ La Une');
+  await expect(page.locator('.vtb-blog-detail-title')).toHaveText(featuredTitle);
   await expect(page.locator('.vtb-blog-detail-actions')).toContainText('Voir la page article');
   await expect(page.locator('.vtb-blog-detail-actions')).toContainText('Voir dans le fil');
-  await expect(page.locator('.vtb-blog-item-une')).toHaveCount(1);
-  const picker = page.locator('.vtb-source-modal [data-vt-picker-root]');
-  await expect(picker).toBeVisible();
-  const preview = page.locator('[data-vtb-blog-preview]');
-
-  // Niveau La Une : gabarit de l'encart vedette (classique + 16 gabarits partagés)
-  await expect(page.locator('.vtb-blog-placement-btn')).toHaveCount(2);
-  await expect(page.locator('.vtb-blog-placement-btn.is-active')).toContainText('Gabarit de la Une');
-  await expect(page.locator('.vtw-preview-label')).toHaveText('Aperçu de la Une');
+  await expect(page.locator('.vtw-preview-label')).toHaveText('Aperçu principal — encart Une');
+  await expect(page.locator('.vtb-blog-section-title', { hasText: 'Gabarit principal' })).toBeVisible();
   await expect(picker.locator('.vtb-tpl-card')).toHaveCount(17);
-  await expect(picker.locator('.vtb-tpl-card.is-selected')).toContainText('Classique (encart vedette)');
+  await expect(picker.locator('.vtb-tpl-card.is-selected .vtb-tpl-name')).toHaveText('Classique (encart vedette)');
   await expect(picker.locator('.vtb-tpl-card.is-selected .w-event-classic')).toHaveCount(1);
   await expect(preview).not.toContainText('Chargement', { timeout: 20_000 });
   await expect(preview).not.toContainText('Mise à jour', { timeout: 20_000 });
@@ -744,7 +754,7 @@ test('constructeur de pages Journal : index des articles, textes et volet de ré
   await expect(preview.locator('.vt-blog-featured-custom')).toHaveCount(0);
   expect((await preview.innerHTML()).length).toBeGreaterThan(200);
 
-  // Aperçu fantôme du gabarit cadré dans la Une (sans enregistrement)
+  // Aperçu fantôme du gabarit cadré dans l'encart Une (sans enregistrement)
   await picker.locator('.vtb-tpl-card[data-vt-pick-option="text_image_frame"]').hover();
   await expect(preview).toHaveClass(/is-ghost-preview/);
   await expect(preview.locator('.vt-blog-featured-custom .vt-frame-gallery')).toHaveCount(1);
@@ -759,12 +769,17 @@ test('constructeur de pages Journal : index des articles, textes et volet de ré
   });
   expect(modalRectAfter).toEqual(modalRectBefore);
 
-  // Niveau Détail : gabarit de la page article (classique + 16 gabarits partagés)
-  await page.locator('.vtb-blog-placement-btn[data-vtb-placement="detail"]').click();
-  await expect(page.locator('.vtb-blog-placement-btn.is-active')).toContainText('Gabarit du détail');
+  // ---- Bascule Détail dans le volet gauche pour le même article ----
+  const featuredItem = page.locator('.vtb-source-modal .vtb-blog-item', { hasText: featuredTitle });
+  await featuredItem.locator('.vtb-blog-level[data-vtb-level="detail"]').click();
+  await expect(featuredItem.locator('.vtb-blog-level[data-vtb-level="detail"]')).toHaveClass(/is-active/);
+  await expect(featuredItem).toHaveClass(/is-active/);
+  await expect(page.locator('.vtb-blog-detail-title')).toHaveText(featuredTitle);
   await expect(page.locator('.vtw-preview-label')).toHaveText('Aperçu de la page de l’article');
+  await expect(page.locator('.vtb-blog-section-title', { hasText: 'Gabarit du détail' })).toBeVisible();
   await expect(picker).toBeVisible();
   await expect(picker.locator('.vtb-tpl-card')).toHaveCount(17);
+  await expect(picker.locator('.vtb-tpl-card.is-selected .vtb-tpl-name')).toHaveText('Texte + images cadrées');
   await expect(picker.locator('.w-blog-classic')).toHaveCount(1);
   await expect(picker.locator('.vtb-tpl-card.is-selected')).toHaveCount(1);
   await expect(preview).not.toContainText('Chargement', { timeout: 20_000 });
@@ -789,27 +804,49 @@ test('constructeur de pages Journal : index des articles, textes et volet de ré
   await page.mouse.move(5, 5);
   await expect(preview).not.toHaveClass(/is-ghost-preview/);
 
+  // ---- Article hors Une : niveaux Principal (carte du Journal) et Détail ----
+  const otherItem = page.locator('.vtb-source-modal .vtb-blog-item', { hasText: otherTitle });
+  await otherItem.locator('.vtb-blog-level[data-vtb-level="principal"]').click();
+  await expect(otherItem).toHaveClass(/is-active/);
+  await expect(otherItem.locator('.vtb-blog-level[data-vtb-level="principal"]')).toHaveClass(/is-active/);
+  await expect(page.locator('.vtb-blog-detail-title')).toHaveText(otherTitle);
+  await expect(page.locator('.vtw-preview-label')).toHaveText('Aperçu principal — carte du Journal');
+  await expect(page.locator('.vtb-blog-section-title', { hasText: 'Gabarit principal' })).toBeVisible();
+  await expect(picker.locator('.vtb-tpl-card')).toHaveCount(17);
+  await expect(picker.locator('.vtb-tpl-card.is-selected .vtb-tpl-name')).toHaveText('Classique (carte du Journal)');
+  await expect(picker.locator('.vtb-tpl-card.is-selected .w-blog-card')).toHaveCount(1);
+  await expect(preview).not.toContainText('Chargement', { timeout: 20_000 });
+  await expect(preview.locator('.vt-blog-card')).toBeVisible();
+  await expect(preview.locator('.vt-blog-card--custom')).toHaveCount(0);
+  await picker.locator('.vtb-tpl-card[data-vt-pick-option="text_image_frame"]').hover();
+  await expect(preview).toHaveClass(/is-ghost-preview/);
+  await expect(preview.locator('.vt-blog-card--custom .vt-frame-gallery')).toHaveCount(1);
+  await page.mouse.move(5, 5);
+  await expect(preview.locator('.vt-blog-card--custom')).toHaveCount(0);
+
+  // Modification non enregistrée : point sur la carte article puis abandon
   const original = await picker.locator('.vtb-tpl-card.is-selected').getAttribute('data-vt-pick-option');
   const target = original === 'story' ? 'viewer' : 'story';
   await picker.locator(`.vtb-tpl-card[data-vt-pick-option="${target}"]`).click();
   await expect(page.locator(`[data-vtb-blog-when="${target}"]`)).toBeVisible();
   await expect(page.locator('.vtb-source-modal')).toHaveClass(/has-dirty/);
+  await expect(otherItem.locator('.vtb-blog-item-dot')).toBeVisible();
   await expect(page.locator('.vtb-source-foot-note')).toContainText('1 article modifié');
-
-  const items = page.locator('.vtb-blog-item');
-  if (await items.count() > 1) {
-    await items.nth(1).click();
-    await expect(page.locator('.vtb-blog-item').nth(1)).toHaveClass(/is-active/);
-    await page.locator('.vtb-blog-item').first().click();
-    await expect(picker.locator('.vtb-tpl-card.is-selected')).toHaveAttribute('data-vt-pick-option', target);
-    await expect(page.locator('.vtb-source-foot-note')).toContainText('1 article modifié');
-  }
-
   await page.locator('.vtb-source-head .vtb-modal-close').click();
   await expect(page.locator('[data-vtb-action="source-discard"]')).toBeVisible();
   await page.locator('[data-vtb-action="source-discard"]').click();
   await expect(page.locator('.vtb-source-modal')).toHaveCount(0);
-  await expect(planRows.first()).toBeVisible();
+  await expect(otherRow).toBeVisible();
+
+  // ---- Ouverture directe d'un article du groupe depuis le plan : niveau Détail ----
+  await otherRow.click();
+  await expect(page.locator('.vtb-source-modal')).toBeVisible();
+  await expect(page.locator('.vtb-blog-detail-title')).toHaveText(otherTitle);
+  await expect(page.locator('.vtw-preview-label')).toHaveText('Aperçu de la page de l’article');
+  await expect(page.locator('[data-vtb-blog-preview] .vt-article')).toHaveCount(1);
+  await expect(page.locator('.vtb-blog-item.is-active .vtb-blog-level[data-vtb-level="detail"]')).toHaveClass(/is-active/);
+  await page.locator('.vtb-source-head .vtb-modal-close').click();
+  await expect(page.locator('.vtb-source-modal')).toHaveCount(0);
 
   expect(errors).toEqual([]);
 });

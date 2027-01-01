@@ -495,6 +495,7 @@ class BuilderService
                 $data['extras']['articles'] = self::blogArticleEntries($articles);
                 $data['extras']['postPresentationOptions'] = PostPresentation::presentationOptions();
                 $data['extras']['postFeaturedPresentationOptions'] = PostPresentation::featuredPresentationOptions();
+                $data['extras']['postCardPresentationOptions'] = PostPresentation::cardPresentationOptions();
                 $data['extras']['postCategories'] = PostPresentation::categoryOptions();
                 $data['extras']['featuredImageWidths'] = PostPresentation::featuredImageWidthOptions();
                 $data['extras']['textSideOptions'] = GalleryPresentation::textSideOptions();

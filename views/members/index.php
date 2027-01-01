@@ -1,14 +1,11 @@
 <?php
 
 use humhub\helpers\Html;
-use humhub\modules\vitrine\assets\VitrineAsset;
 use humhub\modules\vitrine\components\MemberService;
 use yii\helpers\Url;
 
 /* @var $members array<int, array<string, mixed>> */
 /* @var $memberNames array<int, array{slug: string, name: string}> */
-
-VitrineAsset::register($this);
 ?>
 <section class="vt-section vt-section--wide vt-members-index">
     <div class="vt-section__head">

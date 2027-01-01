@@ -500,38 +500,39 @@
             var id = String(c.id);
             var collapsed = !!state.journalIndexCollapsed[id];
             var listId = 'vtb-journal-body-' + (parseInt(id, 10) || 0);
+
+            function articleRow(article, featured) {
+                var aid = escapeHtml(String(article.id || 0));
+                var title = String(article.title || 'Article sans titre');
+                var flag = article.eligible === false
+                    ? '<span class="vtb-jm-flag" title="Non public — masqué sur la Vitrine">!</span>'
+                    : '';
+                return '<button type="button" class="vtb-jm-row' + (featured ? ' vtb-jm-row--featured' : '') + '" data-vtb-action="open-article" data-vtb-container-id="' + escapeHtml(id) + '" data-vtb-post-id="' + aid + '" data-vtb-placement="' + (featured ? 'featured' : 'detail') + '" title="Ouvrir l’article — ' + escapeHtml(title) + '">'
+                    + '<span class="vtb-jm-name">' + escapeHtml(title) + '</span>'
+                    + flag
+                    + '<span class="vtb-jm-open" aria-hidden="true">' + ICONS.edit + '</span></button>';
+            }
+
             var featured = articles[0];
-            var featuredTitle = String(featured.title || 'Article sans titre');
+            var rest = articles.slice(1);
             var html = '<div class="vtb-plan-journal' + (collapsed ? ' is-collapsed' : '') + '" data-vtb-journal-index="' + escapeHtml(id) + '">';
             html += '<div class="vtb-jm-featured">';
             html += '<span class="vtb-jm-featured-label">★ La Une</span>';
-            html += '<button type="button" class="vtb-jm-row vtb-jm-row--featured" data-vtb-action="open-article" data-vtb-placement="featured" data-vtb-container-id="' + escapeHtml(id) + '" data-vtb-post-id="' + escapeHtml(String(featured.id || 0)) + '" title="Ouvrir la Une (encart vedette du Journal) : ' + escapeHtml(featuredTitle) + '">';
-            html += '<span class="vtb-jm-name">' + escapeHtml(featuredTitle) + '</span>';
-            if (featured.eligible === false) {
-                html += '<span class="vtb-jm-flag" title="Non public — masqué sur la Vitrine">!</span>';
-            }
-            html += '<span class="vtb-jm-open" aria-hidden="true">' + ICONS.edit + '</span></button>';
+            html += articleRow(featured, true);
             html += '</div>';
-            html += '<button type="button" class="vtb-jm-head" data-vtb-action="toggle-journal-index" data-vtb-container-id="' + escapeHtml(id) + '" aria-expanded="' + (collapsed ? 'false' : 'true') + '" aria-controls="' + escapeHtml(listId) + '">';
-            html += '<span class="vtb-jm-chevron" aria-hidden="true">' + ICONS.chevron + '</span>';
-            html += '<span class="vtb-jm-title">Articles du Journal</span>';
-            html += '<span class="vtb-jm-count">' + articles.length + '</span>';
-            html += '</button>';
-            html += '<div class="vtb-jm-body" id="' + escapeHtml(listId) + '"' + (collapsed ? ' hidden' : '') + '>';
-            html += '<ul class="vtb-jm-list">';
-            articles.forEach(function (article, index) {
-                var title = String(article.title || 'Article sans titre');
-                html += '<li><button type="button" class="vtb-jm-row" data-vtb-action="open-article" data-vtb-placement="detail" data-vtb-container-id="' + escapeHtml(id) + '" data-vtb-post-id="' + escapeHtml(String(article.id || 0)) + '" title="Régler le détail de l’article : ' + escapeHtml(title) + '">';
-                if (index === 0) {
-                    html += '<span class="vtb-jm-une" title="Article en Une" aria-label="Article en Une">★</span>';
-                }
-                html += '<span class="vtb-jm-name">' + escapeHtml(title) + '</span>';
-                if (article.eligible === false) {
-                    html += '<span class="vtb-jm-flag" title="Non public — masqué sur la Vitrine">!</span>';
-                }
-                html += '<span class="vtb-jm-open" aria-hidden="true">' + ICONS.edit + '</span></button></li>';
-            });
-            html += '</ul></div>';
+            if (rest.length) {
+                html += '<button type="button" class="vtb-jm-head" data-vtb-action="toggle-journal-index" data-vtb-container-id="' + escapeHtml(id) + '" aria-expanded="' + (collapsed ? 'false' : 'true') + '" aria-controls="' + escapeHtml(listId) + '">';
+                html += '<span class="vtb-jm-chevron" aria-hidden="true">' + ICONS.chevron + '</span>';
+                html += '<span class="vtb-jm-title">Articles du Journal</span>';
+                html += '<span class="vtb-jm-count">' + rest.length + '</span>';
+                html += '</button>';
+                html += '<div class="vtb-jm-body" id="' + escapeHtml(listId) + '"' + (collapsed ? ' hidden' : '') + '>';
+                html += '<ul class="vtb-jm-list">';
+                rest.forEach(function (article) {
+                    html += '<li>' + articleRow(article, false) + '</li>';
+                });
+                html += '</ul></div>';
+            }
             html += '</div>';
             return html;
         }
@@ -1407,7 +1408,7 @@
         }
 
         /* ------------------------------------------- Volet « Modifier la source » */
-        function openSourceEditor(focusId, placement) {
+        function openSourceEditor(focusId, level) {
             var c = selectedContainer();
             if (!c) return;
             if (c.type === 'text') {
@@ -1457,9 +1458,12 @@
                 }
                 var firstArticle = journalArticles.length ? journalArticles[0] : null;
                 var focusIsFeatured = !!(firstArticle && String(firstArticle.id) === String(focusPostId));
+                var initialLevel = level === 'principal' || level === 'detail'
+                    ? level
+                    : (focusIsFeatured ? 'principal' : 'detail');
                 state.sourceEditor = {
                     containerId: c.id, type: 'blog', selectedPostId: focusPostId,
-                    placement: (placement === 'featured' && focusIsFeatured) ? 'featured' : 'detail',
+                    level: initialLevel,
                     drafts: articleDrafts, dirtyPosts: {}, dirty: false, confirm: false,
                     error: '', previewHtml: {}, previewDirty: {}, previewToken: 0,
                     previewTimer: null, saving: false,
@@ -1496,6 +1500,7 @@
         }
         function refreshAfterBlogSourceChange(postId) {
             var containerId = state.sourceEditor && state.sourceEditor.type === 'blog' ? state.sourceEditor.containerId : state.selectedId;
+            var previousLevel = state.sourceEditor && state.sourceEditor.type === 'blog' ? state.sourceEditor.level : 'detail';
             var refreshUrl = (state.data.urls && state.data.urls.refresh) || ('/vitrine/admin/builder-refresh?id=' + encodeURIComponent(String(state.data.page && state.data.page.id || 0)));
             fetch(refreshUrl, { credentials: 'same-origin', headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' } })
                 .then(function (res) { return res.json(); })
@@ -1506,7 +1511,7 @@
                     closeSourceEditor();
                     renderAll();
                     reloadPreview(state.selectedId);
-                    if (containerId && containerById(containerId)) openSourceEditor(postId);
+                    if (containerId && containerById(containerId)) openSourceEditor(postId, previousLevel);
                     showToast('Article mis à jour.', 'success');
                 })
                 .catch(function () {
@@ -1561,11 +1566,21 @@
             var list = blogArticlesFor(c);
             return !!(list.length && String(list[0].id) === String(postId));
         }
-        function blogEffectivePlacement(ed, c, postId) {
-            return (ed && ed.placement === 'featured' && blogIsFeaturedArticle(c, postId)) ? 'featured' : 'detail';
+        function blogCurrentLevel(ed, c, postId) {
+            if (ed && (ed.level === 'principal' || ed.level === 'detail')) {
+                return ed.level;
+            }
+            return blogIsFeaturedArticle(c, postId) ? 'principal' : 'detail';
+        }
+        function blogPreviewPlacement(c, postId, level) {
+            if (level === 'detail') {
+                return 'detail';
+            }
+            return blogIsFeaturedArticle(c, postId) ? 'featured' : 'card';
         }
         function blogPreviewKey(postId, placement) {
-            return String(postId) + '|' + (placement === 'featured' ? 'featured' : 'detail');
+            var previewPlacement = (placement === 'featured' || placement === 'card') ? placement : 'detail';
+            return String(postId) + '|' + previewPlacement;
         }
         function blogFeaturedOptions(meta) {
             var opts = (meta && meta.featured_presentation_options) || {};
@@ -1606,7 +1621,9 @@
                             ? 'blog_classic'
                             : (extrasKey === 'postFeaturedPresentationOptions'
                                 ? 'featured_classic'
-                                : (extrasKey === 'eventPresentationOptions' ? 'event_classic' : null)))
+                                : (extrasKey === 'postCardPresentationOptions'
+                                    ? 'card_classic'
+                                    : (extrasKey === 'eventPresentationOptions' ? 'event_classic' : null))))
                         : null,
                 };
             });
@@ -1685,29 +1702,28 @@
             var c = containerById(ed.containerId);
             var meta = blogDraftFor(ed, ed.selectedPostId);
             if (!c || !meta) return;
-            var placement = blogEffectivePlacement(ed, c, ed.selectedPostId);
-            var pres = placement === 'featured'
+            var level = blogCurrentLevel(ed, c, ed.selectedPostId);
+            var isPrincipal = level === 'principal';
+            var pres = isPrincipal
                 ? String(meta.featured_presentation || 'classic')
                 : String(meta.presentation || 'classic');
             els.sourceContent.querySelectorAll('[data-vtb-blog-when]').forEach(function (el) {
                 var when = el.getAttribute('data-vtb-blog-when');
                 el.hidden = !(when === pres || (when === 'text_image' && pres === 'text_image_frame'));
             });
-            els.sourceContent.querySelectorAll('[data-vtb-action="blog-placement"]').forEach(function (btn) {
-                var active = btn.getAttribute('data-vtb-placement') === placement;
-                btn.classList.toggle('is-active', active);
-                btn.setAttribute('aria-pressed', active ? 'true' : 'false');
-            });
             var desc = els.sourceContent.querySelector('[data-vtb-blog-desc]');
             if (desc) {
-                var presOptions = (c.extras && (placement === 'featured'
-                    ? c.extras.postFeaturedPresentationOptions
+                var principalKey = blogIsFeaturedArticle(c, ed.selectedPostId)
+                    ? 'postFeaturedPresentationOptions'
+                    : 'postCardPresentationOptions';
+                var presOptions = (c.extras && (isPrincipal
+                    ? c.extras[principalKey]
                     : c.extras.postPresentationOptions)) || {};
                 desc.textContent = (presOptions[pres] && presOptions[pres].description) || '';
             }
             var out = els.sourceContent.querySelector('[data-vtb-blog-width-out]');
             if (out) {
-                out.textContent = (parseInt(placement === 'featured' ? meta.featured_text_width : meta.text_width, 10) || 40) + ' %';
+                out.textContent = (parseInt(isPrincipal ? meta.featured_text_width : meta.text_width, 10) || 40) + ' %';
             }
             var article = blogArticleFor(c, ed.selectedPostId);
             var imageCount = article && article.images ? article.images.length : 0;
@@ -1732,15 +1748,15 @@
             var postId = String(ed.selectedPostId);
             var meta = blogDraftFor(ed, postId);
             if (!meta || !c) return;
-            var placement = blogEffectivePlacement(ed, c, postId);
-            if (placement === 'featured') {
+            var level = blogCurrentLevel(ed, c, postId);
+            if (level === 'principal') {
                 meta.featured_presentation = mode;
             } else {
                 meta.presentation = mode;
             }
             ed.error = '';
             ed.dirtyPosts[postId] = true;
-            ed.previewDirty[blogPreviewKey(postId, placement)] = true;
+            ed.previewDirty[blogPreviewKey(postId, blogPreviewPlacement(c, postId, level))] = true;
             var picker = els.sourceContent.querySelector('[data-vt-picker-root]');
             if (Pres) Pres.setSelected(picker, mode);
             blogSyncModalState();
@@ -1755,12 +1771,15 @@
             var meta = blogDraftFor(ed, postId);
             var box = els.sourceContent.querySelector('[data-vtb-blog-preview]');
             if (!c || !meta || !box) return;
-            var placement = blogEffectivePlacement(ed, c, postId);
-            var extrasKey = placement === 'featured' ? 'postFeaturedPresentationOptions' : 'postPresentationOptions';
+            var level = blogCurrentLevel(ed, c, postId);
+            var placement = blogPreviewPlacement(c, postId, level);
+            var extrasKey = level === 'principal'
+                ? (blogIsFeaturedArticle(c, postId) ? 'postFeaturedPresentationOptions' : 'postCardPresentationOptions')
+                : 'postPresentationOptions';
             var picker = els.sourceContent.querySelector('[data-vt-picker-root]');
             if (Pres) Pres.setGhost(picker, mode);
             var ghostMeta = JSON.parse(JSON.stringify(meta));
-            if (placement === 'featured') {
+            if (level === 'principal') {
                 ghostMeta.featured_presentation = mode;
             } else {
                 ghostMeta.presentation = mode;
@@ -1799,7 +1818,7 @@
             box.removeAttribute('data-vt-ghost-label');
             var c = containerById(ed.containerId);
             var postId = String(ed.selectedPostId);
-            var previewKey = blogPreviewKey(postId, blogEffectivePlacement(ed, c, postId));
+            var previewKey = blogPreviewKey(postId, blogPreviewPlacement(c, postId, blogCurrentLevel(ed, c, postId)));
             if (ed.previewHtml[previewKey] != null) {
                 box.innerHTML = ed.previewHtml[previewKey];
             } else {
@@ -1829,7 +1848,8 @@
             if (!box) return;
             var requestContainer = containerById(ed.containerId);
             if (!requestContainer) return;
-            var placement = blogEffectivePlacement(ed, requestContainer, postId);
+            var level = blogCurrentLevel(ed, requestContainer, postId);
+            var placement = blogPreviewPlacement(requestContainer, postId, level);
             var previewKey = blogPreviewKey(postId, placement);
             if (!force && ed.previewHtml[previewKey] && !ed.previewDirty[previewKey]) {
                 box.innerHTML = ed.previewHtml[previewKey];
@@ -1897,7 +1917,9 @@
             }
             ed.error = '';
             ed.dirtyPosts[postId] = true;
-            ed.previewDirty[blogPreviewKey(postId, blogEffectivePlacement(ed, containerById(ed.containerId), postId))] = true;
+            var fieldContainer = containerById(ed.containerId);
+            var fieldLevel = blogCurrentLevel(ed, fieldContainer, postId);
+            ed.previewDirty[blogPreviewKey(postId, blogPreviewPlacement(fieldContainer, postId, fieldLevel))] = true;
             blogSyncModalState();
             syncBlogContextDom();
             scheduleBlogPreview();
@@ -1907,33 +1929,45 @@
             var articles = blogArticlesFor(c);
             var postId = parseInt(ed.selectedPostId, 10) || 0;
             var currentId = String(postId);
+            var currentLevel = blogCurrentLevel(ed, c, postId);
             var listHtml = articles.map(function (article, index) {
                 var aid = String(article.id);
-                var active = parseInt(article.id, 10) === postId;
+                var featured = index === 0;
+                var activeArticle = parseInt(article.id, 10) === postId;
                 var dirty = !!ed.dirtyPosts[aid];
                 var metaBits = [];
                 if (article.date) metaBits.push(article.date);
                 if (article.category_label) metaBits.push(article.category_label);
                 if (article.eligible === false) metaBits.push('Non public');
-                return '<button type="button" class="vtb-blog-item' + (active ? ' is-active' : '') + (dirty ? ' is-dirty' : '') + '" data-vtb-action="blog-select" data-vtb-blog-item="' + escapeHtml(aid) + '" data-vtb-post-id="' + escapeHtml(aid) + '" aria-pressed="' + (active ? 'true' : 'false') + '">'
-                    + (index === 0 ? '<span class="vtb-blog-item-une" title="Article affiché en Une sur la page Journal">★ La Une</span>' : '')
-                    + '<span class="vtb-blog-item-title">' + escapeHtml(article.title || 'Article sans titre') + '</span>'
+                var levels = '<div class="vtb-blog-item-levels" role="group" aria-label="Niveau de ' + escapeHtml(String(article.title || 'Article sans titre')) + '">'
+                    + '<button type="button" class="vtb-blog-level' + (activeArticle && currentLevel === 'principal' ? ' is-active' : '') + '" data-vtb-action="blog-select-level" data-vtb-post-id="' + escapeHtml(aid) + '" data-vtb-level="principal" aria-pressed="' + (activeArticle && currentLevel === 'principal' ? 'true' : 'false') + '">Principal</button>'
+                    + '<button type="button" class="vtb-blog-level' + (activeArticle && currentLevel === 'detail' ? ' is-active' : '') + '" data-vtb-action="blog-select-level" data-vtb-post-id="' + escapeHtml(aid) + '" data-vtb-level="detail" aria-pressed="' + (activeArticle && currentLevel === 'detail' ? 'true' : 'false') + '">Détail</button>'
+                    + '</div>';
+                return '<div class="vtb-blog-item' + (activeArticle ? ' is-active' : '') + (dirty ? ' is-dirty' : '') + '" data-vtb-blog-item="' + escapeHtml(aid) + '">'
+                    + (featured ? '<span class="vtb-blog-item-une">★ La Une</span>' : '')
+                    + '<div class="vtb-blog-item-head">'
+                    + '<span class="vtb-blog-item-title">' + escapeHtml(String(article.title || 'Article sans titre')) + '</span>'
                     + '<span class="vtb-blog-item-meta">' + escapeHtml(metaBits.join(' · ')) + '</span>'
                     + '<span class="vtb-blog-item-dot"' + (dirty ? '' : ' hidden') + ' title="Modifications non enregistrées"></span>'
-                    + '</button>';
+                    + '</div>'
+                    + levels
+                    + '</div>';
             }).join('');
-            if (!articles.length) {
-                listHtml = '<div class="vtb-blog-empty">Aucun article tagué « Article Vitrine » pour le moment. Publiez un post dans le fil HumHub puis cliquez sur « Publier sur la Vitrine » sur son entrée.</div>';
+            if (!listHtml) {
+                listHtml = '<div class="vtb-blog-empty">Aucun article tagué « Article Vitrine » dans le fil HumHub pour le moment.</div>';
             }
             var article = blogArticleFor(c, postId);
             var meta = blogDraftFor(ed, postId);
             var detail = '';
             if (article && meta) {
-                var placement = blogEffectivePlacement(ed, c, postId);
+                var level = currentLevel;
+                var isPrincipal = level === 'principal';
                 var isFeatured = blogIsFeaturedArticle(c, postId);
-                var isFeaturedPlacement = placement === 'featured';
                 var presOptions = (c.extras && c.extras.postPresentationOptions) || {};
                 var featuredPresOptions = (c.extras && c.extras.postFeaturedPresentationOptions) || {};
+                var cardPresOptions = (c.extras && c.extras.postCardPresentationOptions) || {};
+                var principalExtrasKey = isFeatured ? 'postFeaturedPresentationOptions' : 'postCardPresentationOptions';
+                var principalPresOptions = isFeatured ? featuredPresOptions : cardPresOptions;
                 var categories = (c.extras && c.extras.postCategories) || {};
                 var featuredWidths = (c.extras && c.extras.featuredImageWidths) || {};
                 var sideOptions = (c.extras && c.extras.textSideOptions) || { left: 'À gauche', right: 'À droite' };
@@ -1953,9 +1987,9 @@
                 var featuredWidth = parseInt(meta.featured_image_width, 10) || 30;
                 var coverId = parseInt(meta.cover_file_id, 10) || 0;
                 var images = Array.isArray(article.images) ? article.images : [];
-                var blogPicker = presentationPickerHtml(c, isFeaturedPlacement ? 'postFeaturedPresentationOptions' : 'postPresentationOptions', isFeaturedPlacement ? fpres : pres);
+                var blogPicker = presentationPickerHtml(c, isPrincipal ? principalExtrasKey : 'postPresentationOptions', isPrincipal ? fpres : pres);
                 var sideSelect = Object.keys(sideOptions).map(function (key) {
-                    return blogOptionHtml(key, sideOptions[key], isFeaturedPlacement ? (meta.featured_text_side || 'left') : (meta.text_side || 'left'));
+                    return blogOptionHtml(key, sideOptions[key], isPrincipal ? (meta.featured_text_side || 'left') : (meta.text_side || 'left'));
                 }).join('');
                 var categorySelect = blogOptionHtml('', 'Sans catégorie', meta.category || '') + Object.keys(categories).map(function (key) {
                     return blogOptionHtml(key, categories[key], meta.category || '');
@@ -1968,7 +2002,8 @@
                     var isChecked = parseInt(image.id, 10) === coverId;
                     return '<label class="vtb-blog-cover' + (isChecked ? ' is-checked' : '') + '"><input type="radio" name="vtb-blog-cover-radio" value="' + escapeHtml(String(image.id)) + '" data-vtb-blog-cover' + (isChecked ? ' checked' : '') + '><img src="' + escapeHtml(String(image.thumb || '')) + '" alt=""><span class="vtb-blog-cover-title">' + escapeHtml(String(image.title || 'Photo')) + '</span></label>';
                 }).join('');
-                var previewKey = blogPreviewKey(currentId, placement);
+                var previewPlacement = blogPreviewPlacement(c, postId, level);
+                var previewKey = blogPreviewKey(currentId, previewPlacement);
                 var previewHtml = ed.previewHtml[previewKey] || '<p class="vtb-blog-preview-loading">Chargement de l’aperçu…</p>';
                 detail += '<div class="vtb-blog-detail-head">';
                 detail += '<div class="vtb-blog-detail-title-wrap"><h3 class="vtb-blog-detail-title">' + escapeHtml(article.title || 'Article sans titre') + '</h3>';
@@ -1979,12 +2014,6 @@
                 }
                 detail += '<a class="vtb-blog-link" href="' + escapeHtml(String(article.feed_url || '#')) + '" target="_blank" rel="noopener">Voir dans le fil ' + ICONS.external + '</a>';
                 detail += '<button type="button" class="vtb-blog-remove" data-vtb-action="blog-untag">Retirer de la Vitrine</button></div></div>';
-                if (isFeatured) {
-                    detail += '<div class="vtb-blog-placement" role="group" aria-label="Niveau de réglage de l’article">'
-                        + '<button type="button" class="vtb-blog-placement-btn' + (isFeaturedPlacement ? ' is-active' : '') + '" data-vtb-action="blog-placement" data-vtb-placement="featured" aria-pressed="' + (isFeaturedPlacement ? 'true' : 'false') + '">★ Gabarit de la Une</button>'
-                        + '<button type="button" class="vtb-blog-placement-btn' + (!isFeaturedPlacement ? ' is-active' : '') + '" data-vtb-action="blog-placement" data-vtb-placement="detail" aria-pressed="' + (!isFeaturedPlacement ? 'true' : 'false') + '">Gabarit du détail</button>'
-                        + '</div>';
-                }
                 if (article.eligible === false) {
                     detail += '<div class="vtb-pick-warning">Cet article n’est pas public (brouillon ou visibilité restreinte) : il est masqué sur la Vitrine.</div>';
                 }
@@ -1992,14 +2021,12 @@
 
                 var settings = '<div class="vtb-blog-settings">';
                 settings += '<div class="vtb-blog-section"><div class="vtb-blog-section-title">Source de l’article</div>';
-                settings += '<p class="vtb-ctrl-hint">' + (isFeaturedPlacement
-                    ? 'Texte, photos jointes et catégorie sont édités dans HumHub ; le gabarit de la Une et celui du détail se règlent ici.'
-                    : 'Texte, photos jointes et catégorie sont édités dans HumHub ; la présentation reste réglée ici.') + '</p>';
+                settings += '<p class="vtb-ctrl-hint">Texte, photos jointes et catégorie sont édités dans HumHub ; le gabarit principal (page Journal) et celui du détail se règlent ici.</p>';
                 settings += '<div class="vtb-blog-source-actions"><button type="button" class="vtb-btn vtb-btn-primary" data-vtb-action="blog-edit-source" data-vtb-post-id="' + escapeHtml(currentId) + '">' + ICONS.edit + ' Modifier le contenu de l’article</button></div></div>';
 
-                if (isFeaturedPlacement) {
-                    settings += '<div class="vtb-blog-section"><div class="vtb-blog-section-title">Gabarit de la Une</div>';
-                    settings += '<div class="vtb-field vtb-blog-picker-field"><label>Encart « La Une » du Journal</label>' + blogPicker + '<div class="vtb-ctrl-hint" data-vtb-blog-desc>' + escapeHtml((featuredPresOptions[fpres] && featuredPresOptions[fpres].description) || '') + '</div></div>';
+                if (isPrincipal) {
+                    settings += '<div class="vtb-blog-section"><div class="vtb-blog-section-title">Gabarit principal</div>';
+                    settings += '<div class="vtb-field vtb-blog-picker-field"><label>' + (isFeatured ? 'Encart « La Une » du Journal' : 'Carte dans la grille du Journal') + '</label>' + blogPicker + '<div class="vtb-ctrl-hint" data-vtb-blog-desc>' + escapeHtml((principalPresOptions[fpres] && principalPresOptions[fpres].description) || '') + '</div></div>';
                     settings += '<div class="vtb-blog-row" data-vtb-blog-when="text_image"' + ((fpres === 'text_image' || fpres === 'text_image_frame') ? '' : ' hidden') + '>';
                     settings += '<div class="vtb-field"><label for="vtb-blog-featured-text-side">Position du texte</label><select class="vtb-select" id="vtb-blog-featured-text-side" data-vtb-blog-field="featured_text_side">' + sideSelect + '</select></div>';
                     settings += '<div class="vtb-field"><label for="vtb-blog-featured-text-width">Largeur de la colonne texte <output data-vtb-blog-width-out>' + featuredTextWidth + ' %</output></label><input type="range" id="vtb-blog-featured-text-width" class="vtb-blog-range" min="20" max="80" step="5" value="' + featuredTextWidth + '" data-vtb-blog-field="featured_text_width"></div>';
@@ -2054,7 +2081,10 @@
                 settings += '</div>';
 
                 settings += '</div>';
-                var previewBlock = '<div class="vtw-preview-label"><span>' + (isFeaturedPlacement ? 'Aperçu de la Une' : 'Aperçu de la page de l’article') + '</span></div>';
+                var previewLabel = isPrincipal
+                    ? (isFeatured ? 'Aperçu principal — encart Une' : 'Aperçu principal — carte du Journal')
+                    : 'Aperçu de la page de l’article';
+                var previewBlock = '<div class="vtw-preview-label"><span>' + previewLabel + '</span></div>';
                 previewBlock += '<div class="vtw-preview-canvas"><div class="vtb-blog-preview" data-vtb-blog-preview data-vtb-preview-post="' + escapeHtml(currentId) + '" data-vtb-preview-key="' + escapeHtml(previewKey) + '">' + previewHtml + '</div></div>';
             } else {
                 detail = '<div class="vtb-blog-empty vtb-blog-empty--detail">Aucun article à régler. Les articles du Journal sont les posts du fil HumHub tagués « Article Vitrine ».</div>';
@@ -2063,7 +2093,7 @@
             var headHtml = hasItem ? detail : '';
             var emptyHtml = hasItem ? '' : '<div class="vtw-preview-empty">Aucun article à régler. Les articles du Journal sont les posts du fil HumHub tagués « Article Vitrine ».</div>';
             return '<div class="vtb-source-body vtb-blog-source-body"><div class="vtw">'
-                + '<aside class="vtw-list" aria-label="Articles du Journal"><div class="vtw-list-head"><h3 class="vtw-list-title">Articles <span class="vtb-src-count">' + articles.length + '</span></h3><div class="vtw-list-sub">Posts tagués « Article Vitrine »</div></div><div class="vtw-list-scroll">' + listHtml + '</div></aside>'
+                + '<aside class="vtw-list" aria-label="Articles du Journal"><div class="vtw-list-head"><h3 class="vtw-list-title">Articles <span class="vtb-src-count">' + articles.length + '</span></h3><div class="vtw-list-sub">Posts tagués « Article Vitrine »</div></div><div class="vtw-list-scroll" data-vtb-scroll="blog-articles">' + listHtml + '</div></aside>'
                 + '<section class="vtw-preview" aria-label="Aperçu de l’article">' + headHtml + previewBlock + emptyHtml + '</section>'
                 + '<aside class="vtw-settings" aria-label="Réglages de l’article">' + (hasItem && settings ? settings : '') + '</aside>'
                 + '</div></div>';
@@ -2828,7 +2858,7 @@
                         var updatedArticle = blogArticleFor(freshContainer, pid);
                         if (updatedArticle) {
                             editorRef.drafts[pid] = JSON.parse(JSON.stringify(updatedArticle.meta || draft));
-                            ['featured', 'detail'].forEach(function (pl) {
+                            ['featured', 'card', 'detail'].forEach(function (pl) {
                                 var changedKey = blogPreviewKey(pid, pl);
                                 delete editorRef.previewHtml[changedKey];
                                 editorRef.previewDirty[changedKey] = true;
@@ -3132,24 +3162,9 @@
                     var articleContainerId = el.getAttribute('data-vtb-container-id');
                     var articlePostId = el.getAttribute('data-vtb-post-id');
                     if (articleContainerId) selectContainer(articleContainerId, { scroll: true });
-                    openSourceEditor(articlePostId, el.getAttribute('data-vtb-placement') || 'detail');
-                    break;
-                }
-                case 'blog-placement': {
-                    var placementEd = state.sourceEditor;
-                    if (!placementEd || placementEd.type !== 'blog') return;
-                    var placementContainer = containerById(placementEd.containerId);
-                    var placementWanted = el.getAttribute('data-vtb-placement') === 'featured' ? 'featured' : 'detail';
-                    if (!placementContainer || !blogIsFeaturedArticle(placementContainer, placementEd.selectedPostId)) {
-                        placementWanted = 'detail';
-                    }
-                    if (placementEd.placement === placementWanted) return;
-                    placementEd.placement = placementWanted;
-                    placementEd.error = '';
-                    placementEd.ghostMode = null;
-                    placementEd.ghostKey = '';
-                    placementEd.ghostToken = (placementEd.ghostToken || 0) + 1;
-                    renderSourceModal();
+                    var articleLevel = el.getAttribute('data-vtb-level')
+                        || (el.getAttribute('data-vtb-placement') === 'featured' ? 'principal' : 'detail');
+                    openSourceEditor(articlePostId, articleLevel);
                     break;
                 }
                 case 'open-source':
@@ -3161,6 +3176,22 @@
                 case 'close-blog-source':
                     closeBlogSourceModal();
                     break;
+                case 'blog-select-level': {
+                    var levelEd = state.sourceEditor;
+                    if (!levelEd || levelEd.type !== 'blog') return;
+                    var nextPostId = parseInt(el.getAttribute('data-vtb-post-id'), 10) || 0;
+                    var nextLevel = el.getAttribute('data-vtb-level') === 'principal' ? 'principal' : 'detail';
+                    if (levelEd.selectedPostId === nextPostId && levelEd.level === nextLevel) return;
+                    levelEd.selectedPostId = nextPostId;
+                    levelEd.level = nextLevel;
+                    levelEd.confirm = false;
+                    levelEd.error = '';
+                    levelEd.ghostMode = null;
+                    levelEd.ghostKey = '';
+                    levelEd.ghostToken = (levelEd.ghostToken || 0) + 1;
+                    renderSourceModal();
+                    break;
+                }
                 case 'event-select': {
                     var eventEd = state.sourceEditor;
                     if (!eventEd || eventEd.type !== 'events') return;
@@ -3177,22 +3208,6 @@
                     var selEd = state.sourceEditor;
                     if (!selEd || selEd.type !== 'events') return;
                     toggleEventSelection(selEd.selectedEventId);
-                    break;
-                }
-                case 'blog-select': {
-                    var blogEd = state.sourceEditor;
-                    if (!blogEd || blogEd.type !== 'blog') return;
-                    blogEd.selectedPostId = parseInt(el.getAttribute('data-vtb-post-id'), 10) || 0;
-                    blogEd.confirm = false;
-                    blogEd.error = '';
-                    blogEd.ghostMode = null;
-                    blogEd.ghostKey = '';
-                    blogEd.ghostToken = (blogEd.ghostToken || 0) + 1;
-                    var selectContainerC = containerById(blogEd.containerId);
-                    if (!blogIsFeaturedArticle(selectContainerC, blogEd.selectedPostId)) {
-                        blogEd.placement = 'detail';
-                    }
-                    renderSourceModal();
                     break;
                 }
                 case 'blog-untag': {

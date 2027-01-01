@@ -31,6 +31,7 @@
         text_image: '<div class="w-ti"><div class="w-lines"><b></b><b class="short"></b><b class="mid"></b></div><div class="w-grid4"><i class="w-g"></i><i class="w-g"></i><i class="w-g"></i><i class="w-g"></i></div></div>',
         text_image_frame: '<div class="w-ti"><div class="w-lines"><b></b><b class="short"></b><b class="mid"></b></div><div class="w-frame"><i class="w-g"></i></div></div>',
         blog_classic: '<div class="w-blog-classic"><div class="w-textw"><span class="w-kicker"></span><span class="w-line w70"></span><span class="w-line w95"></span></div><div class="w-bc-grid"><i class="w-g"></i><i class="w-g"></i><i class="w-g"></i><i class="w-g"></i></div></div>',
+        card_classic: '<div class="w-blog-card"><div class="w-bc-media"><i class="w-g"></i></div><div class="w-textw"><span class="w-kicker"></span><span class="w-line w70"></span><span class="w-line w95"></span></div></div>',
         event_classic: '<div class="w-event-classic"><div class="w-frame"><i class="w-g"></i></div><div class="w-textw"><span class="w-kicker"></span><span class="w-line w70"></span><span class="w-line w95"></span><span class="w-line w55"></span></div></div>',
         featured_classic: '<div class="w-event-classic"><div class="w-frame"><i class="w-g"></i></div><div class="w-textw"><span class="w-kicker"></span><span class="w-line w70"></span><span class="w-line w95"></span><span class="w-line w55"></span></div></div>',
         editorial: '<div class="w-edit"><i class="w-g big"></i><i class="w-g"></i><i class="w-g"></i><i class="w-g wide"></i></div>',

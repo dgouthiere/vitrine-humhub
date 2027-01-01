@@ -18,6 +18,11 @@ class VitrineBuilderAsset extends AssetBundle
     ];
 
     public $css = [
+        // Public stylesheets needed by the inline previews of the source volet
+        // (Journal articles and Agenda events are rendered inside the builder).
+        'css/events.css',
+        'css/event-posters.css',
+        'css/journal.css',
         'css/builder-workspace.css',
     ];
 

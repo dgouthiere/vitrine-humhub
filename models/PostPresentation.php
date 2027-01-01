@@ -111,6 +111,22 @@ class PostPresentation extends ActiveRecord
         ] + GalleryPresentation::options();
     }
 
+    /**
+     * Catalogue of the principal presentation for non-featured articles: the
+     * contextual classic Journal card plus the 16 shared presentation modes.
+     *
+     * @return array<string, array{label: string, description: string}>
+     */
+    public static function cardPresentationOptions(): array
+    {
+        return [
+            self::FEATURED_PRESENTATION_CLASSIC => [
+                'label' => 'Classique (carte du Journal)',
+                'description' => 'La carte du Journal : couverture, catégorie/date, titre, extrait et lien vers l’article.',
+            ],
+        ] + GalleryPresentation::options();
+    }
+
     public static function normalizeFeaturedPresentation($value): string
     {
         $value = trim((string)$value);

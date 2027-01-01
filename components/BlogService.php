@@ -403,13 +403,14 @@ class BlogService
     public static function resolveContainer(array $content): array
     {
         $request = Yii::$app->request;
-        $activeCategory = strtolower(trim((string)$request->get('categorie', '')));
+        $isWebRequest = $request instanceof \yii\web\Request;
+        $activeCategory = $isWebRequest ? strtolower(trim((string)$request->get('categorie', ''))) : '';
         if ($activeCategory !== '' && !array_key_exists($activeCategory, PostPresentation::CATEGORIES)) {
             $activeCategory = '';
         }
 
         $perPage = max(1, min(24, (int)($content['limit'] ?? 9)));
-        $page = max(1, (int)$request->get('page', 1));
+        $page = $isWebRequest ? max(1, (int)$request->get('page', 1)) : 1;
 
         $allEntries = self::publishedEntries();
 
@@ -444,18 +445,12 @@ class BlogService
 
         $articles = [];
         foreach ($rows as $entry) {
-            $articles[] = self::presentArticle($entry['post'], false, $entry['presentation']);
+            $articles[] = self::presentListingArticle($entry['post'], $entry['presentation']);
         }
 
         $featured = null;
         if ($page === 1 && !empty($articles)) {
-            $featuredEntry = array_shift($rows);
             $featured = array_shift($articles);
-            // A custom featured gabarit renders the full article inside the
-            // « La Une » block: load its body and gallery for the presentation.
-            if (($featured['featured_presentation'] ?? PostPresentation::FEATURED_PRESENTATION_CLASSIC) !== PostPresentation::FEATURED_PRESENTATION_CLASSIC) {
-                $featured = self::presentArticle($featuredEntry['post'], true, $featuredEntry['presentation']);
-            }
         }
 
         $categories = [
@@ -493,6 +488,24 @@ class BlogService
                 'total' => $total,
             ],
         ];
+    }
+
+    /**
+     * Article data for a listing slot (Journal featured block, grid card or
+     * related article card). A custom principal presentation (i.e. not the
+     * contextual classic block/card) renders the full article content, so its
+     * body and gallery must be loaded as well.
+     *
+     * @return array<string, mixed>
+     */
+    private static function presentListingArticle(Post $post, PostPresentation $presentation): array
+    {
+        $data = self::presentArticle($post, false, $presentation);
+        if (($data['featured_presentation'] ?? PostPresentation::FEATURED_PRESENTATION_CLASSIC) !== PostPresentation::FEATURED_PRESENTATION_CLASSIC) {
+            $data = self::presentArticle($post, true, $presentation);
+        }
+
+        return $data;
     }
 
     /**
@@ -553,7 +566,7 @@ class BlogService
                     break;
                 }
                 if ((string)($entry['presentation']->category ?? '') === $category) {
-                    $results[] = self::presentArticle($entry['post'], false, $entry['presentation']);
+                    $results[] = self::presentListingArticle($entry['post'], $entry['presentation']);
                 }
             }
         }
@@ -569,7 +582,7 @@ class BlogService
                 }
             }
             if (!$already) {
-                $results[] = self::presentArticle($entry['post'], false, $entry['presentation']);
+                $results[] = self::presentListingArticle($entry['post'], $entry['presentation']);
             }
         }
 

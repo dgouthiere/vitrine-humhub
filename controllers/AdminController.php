@@ -967,11 +967,19 @@ class AdminController extends Controller
         $presentation->setFeaturedPresentationOptionsArray((array)($meta['featured_presentation_options'] ?? []));
         $presentation->slug = trim((string)($meta['slug'] ?? '')) ?: 'preview';
 
-        $placement = (string)Yii::$app->request->post('placement', 'detail') === 'featured' ? 'featured' : 'detail';
+        $placement = (string)Yii::$app->request->post('placement', 'detail');
+        if (!in_array($placement, ['featured', 'card', 'detail'], true)) {
+            $placement = 'detail';
+        }
 
         $articleData = BlogService::presentArticle($post, true, $presentation);
         if ($placement === 'featured') {
             $html = $this->renderPartial('@vitrine/views/blog/_featured', [
+                'article' => $articleData,
+                'previewOnly' => true,
+            ]);
+        } elseif ($placement === 'card') {
+            $html = $this->renderPartial('@vitrine/views/blog/_card', [
                 'article' => $articleData,
                 'previewOnly' => true,
             ]);

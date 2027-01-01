@@ -150,6 +150,47 @@
     margin-bottom: 18px;
 }
 
+/* Carte du Journal rendue avec un gabarit principal partagé */
+.vt-blog-card--custom {
+    display: block;
+}
+
+.vt-blog-card__principal {
+    padding: clamp(16px, 2vw, 24px);
+}
+
+.vt-blog-card--custom .vt-article__header {
+    margin-bottom: 18px;
+}
+
+.vt-blog-card--custom .vt-article__title {
+    margin-bottom: 10px;
+    font-size: clamp(1.5rem, 2vw, 2rem);
+}
+
+.vt-blog-card--custom .vt-article__body {
+    font-size: 0.95rem;
+    line-height: 1.65;
+}
+
+.vt-blog-card--custom .vt-article__body p {
+    margin-bottom: 1em;
+}
+
+.vt-blog-card--custom .vt-text-image {
+    gap: 14px;
+}
+
+.vt-blog-card__principal-more {
+    margin: 16px 0 0;
+    padding-top: 12px;
+    border-top: 1px solid var(--vt-line);
+}
+
+.vt-blog-card__principal-more .vt-blog-featured__cta {
+    font-size: 0.66rem;
+}
+
 .vt-blog-grid {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));

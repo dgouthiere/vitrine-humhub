@@ -240,6 +240,7 @@
 .vtb-range-row input[type="range"] { flex: 1 1 auto; height: 4px; accent-color: var(--vtb-gold) }
 .vtb-field { margin-bottom: 12px }
 .vtb-card .vtb-ctrl + .vtb-field, .vtb-card .vtb-field + .vtb-field, .vtb-card .vtb-field-row + .vtb-field { margin-top: 9px }
+.vtb-card .vtb-field-row > .vtb-field, .vtb-card .vtb-field-row > .vtb-field + .vtb-field { margin-top: 0 }
 .vtb-card .vtb-field-row + .vtb-ctrl { margin-top: 9px }
 .vtb-field > label { display: block; margin-bottom: 6px; font-size: 14px; font-weight: 500; color: var(--vtb-body) }
 .vtb-text-input, .vtb-select, .vtb-textarea { width: 100%; background: #fff; border: 1px solid var(--vtb-line); border-radius: 6px; outline: none; color: var(--vtb-ink); padding: 0 10px; border-color: #c5cdd5; font-size: 14px }
@@ -487,9 +488,15 @@
 .vtb-blog-item { position: relative; width: 100%; text-align: left; background: #fff; border: 1px solid var(--vtb-line-soft); border-radius: 6px; transition: border-color .12s, box-shadow .12s, background .12s; padding: 10px; border-color: var(--vtb-line-soft) }
 .vtb-blog-item:hover { border-color: #aab6c2 }
 .vtb-blog-item.is-active { border-color: var(--vtb-gold); background: #f5f9fc; box-shadow: 0 0 0 2px rgba(47, 127, 182, .14) }
+.vtb-blog-item-head { position: relative }
 .vtb-blog-item-title { display: block; color: var(--vtb-ink); padding-right: 14px; font-size: 14px; font-weight: 500; line-height: 1.35 }
 .vtb-blog-item-meta { display: block; color: var(--vtb-muted); margin-top: 2px; font-size: 12px; line-height: 1.35 }
 .vtb-blog-item-dot { position: absolute; top: 9px; right: 8px; width: 7px; height: 7px; border-radius: 50%; background: #c58a16 }
+.vtb-blog-item-levels { display: flex; gap: 4px; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--vtb-line-soft) }
+.vtb-blog-level { flex: 1 1 0; height: 26px; padding: 0 8px; border: 1px solid var(--vtb-line-soft); border-radius: 4px; background: #fff; color: var(--vtb-muted); font-size: 12px; font-weight: 500; cursor: pointer; white-space: nowrap }
+.vtb-blog-level:hover { color: var(--vtb-ink); border-color: #aab6c2 }
+.vtb-blog-level:focus-visible { outline: 2px solid var(--vtb-gold); outline-offset: 1px }
+.vtb-blog-level.is-active { color: var(--vtb-ink); border-color: var(--vtb-gold); background: var(--vtb-gold-soft); font-weight: 600 }
 .vtb-blog-empty { line-height: 1.5; color: var(--vtb-muted); padding: 14px 10px; font-size: 12px }
 .vtb-blog-empty--detail { padding: 24px 12px }
 .vtb-blog-detail { min-height: 0; overflow-y: auto; scrollbar-width: thin; padding: 16px 18px 24px }
@@ -601,13 +608,6 @@
 .vtb-jm-featured-label { display: block; margin: 0 0 3px 2px; color: var(--vtb-gold); font-size: 12px; font-weight: 600; letter-spacing: 0; }
 .vtb-jm-row--featured { height: 30px; padding: 0 2px; border-top: 0; border-radius: 4px; }
 .vtb-blog-item-une { display: inline-block; margin-bottom: 4px; padding: 1px 7px; border-radius: 99px; background: var(--vtb-gold-soft); color: #1e6aa0; font-size: 12px; font-weight: 600; }
-.vtb-jm-une { flex: 0 0 auto; color: var(--vtb-gold); font-size: 12px; font-weight: 600; }
-
-/* Niveau de réglage dans le volet Journal : Gabarit de la Une / Gabarit du détail */
-.vtb-blog-placement { display: inline-flex; gap: 2px; padding: 2px; margin: 0 0 12px; border-radius: 6px; background: var(--vtb-paper-2); }
-.vtb-blog-placement-btn { height: 30px; padding: 0 12px; border: 0; border-radius: 4px; background: transparent; color: var(--vtb-muted); font-size: 14px; font-weight: 500; cursor: pointer; white-space: nowrap; }
-.vtb-blog-placement-btn:hover { color: var(--vtb-ink); }
-.vtb-blog-placement-btn.is-active { background: #fff; color: var(--vtb-ink); font-weight: 600; box-shadow: 0 1px 2px rgba(16, 24, 40, .12); }
 
 /* Source de l'article Journal (volet) */
 .vtb-blog-source-actions { margin-top: 8px; }

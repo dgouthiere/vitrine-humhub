@@ -2,6 +2,7 @@
 
 use humhub\helpers\Html;
 use humhub\modules\vitrine\assets\VitrineAsset;
+use humhub\modules\vitrine\assets\VitrineTextPreviewAsset;
 use humhub\modules\vitrine\models\VitrineText;
 use yii\helpers\Url;
 
@@ -10,6 +11,8 @@ use yii\helpers\Url;
 /* @var $usage \humhub\modules\vitrine\models\Page[] */
 
 VitrineAsset::register($this);
+// The preview renders public typography/styles (.vt-text-preview, .vt-eyebrow, .vt-section__title, .vt-article__body).
+VitrineTextPreviewAsset::register($this);
 $coverUrl = (int)$model->cover_file_id > 0
     ? Url::to(['/vitrine/media/text-file', 'id' => (int)$model->cover_file_id])
     : null;

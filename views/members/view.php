@@ -1,7 +1,6 @@
 <?php
 
 use humhub\helpers\Html;
-use humhub\modules\vitrine\assets\VitrineAsset;
 use humhub\modules\vitrine\components\MemberService;
 use yii\helpers\Url;
 
@@ -9,8 +8,6 @@ use yii\helpers\Url;
 /* @var $prev array{slug: string, name: string, portrait_url: string}|null */
 /* @var $next array{slug: string, name: string, portrait_url: string}|null */
 /* @var $styleOptions array<string, array{label: string, description: string}> */
-
-VitrineAsset::register($this);
 
 $name = trim((string)($member['display_name'] ?? ''));
 $slug = trim((string)($member['slug'] ?? ''));

@@ -17,6 +17,10 @@ class VitrineComposerAsset extends AssetBundle
         VitrinePresentationAsset::class,
     ];
 
+    public $css = [
+        'css/composer.css',
+    ];
+
     public $js = [
         'js/vitrine-composer.js',
     ];

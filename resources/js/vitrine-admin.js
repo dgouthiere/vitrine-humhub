@@ -116,7 +116,7 @@
     }
 
     function initSortableTables() {
-        if (!window.GalleryPlus || !window.GalleryPlus.Sortable) {
+        if (!window.VitrineSortable || typeof window.VitrineSortable.init !== 'function') {
             return;
         }
 
@@ -188,7 +188,7 @@
                     });
                 }
 
-                window.GalleryPlus.Sortable.init({
+                window.VitrineSortable.init({
                     container: tbody,
                     itemSelector: rowSelector,
                     handleSelector: handleSelector,

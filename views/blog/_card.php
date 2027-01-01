@@ -1,8 +1,45 @@
 <?php
 
 use humhub\helpers\Html;
+use humhub\modules\vitrine\models\PostPresentation;
 
 /* @var $article array<string, mixed> */
+/* @var $previewOnly bool */
+
+$previewOnly = !empty($previewOnly);
+
+$principalPresentation = PostPresentation::normalizeFeaturedPresentation($article['featured_presentation'] ?? null);
+if ($principalPresentation !== PostPresentation::FEATURED_PRESENTATION_CLASSIC) {
+    $custom = $article;
+    $custom['presentation'] = $principalPresentation;
+    $custom['presentation_options'] = is_array($article['featured_presentation_options'] ?? null)
+        ? $article['featured_presentation_options']
+        : [];
+    $custom['text_side'] = $article['featured_text_side'] ?? 'left';
+    $custom['text_width'] = $article['featured_text_width'] ?? 40;
+    $customUrl = (string)($article['url'] ?? '');
+    ?>
+    <article
+        class="vt-blog-card vt-blog-card--custom"
+        data-vt-principal-presentation="<?= Html::encode($principalPresentation) ?>"
+    >
+        <div class="vt-blog-card__principal">
+            <?= $this->render('@vitrine/views/article/_content', [
+                'article' => $custom,
+                'previewOnly' => $previewOnly,
+            ]) ?>
+            <?php if (!$previewOnly && $customUrl !== ''): ?>
+                <p class="vt-blog-card__principal-more">
+                    <a class="vt-button vt-button--outline vt-blog-featured__cta" href="<?= Html::encode($customUrl) ?>">
+                        Lire l’article
+                    </a>
+                </p>
+            <?php endif; ?>
+        </div>
+    </article>
+    <?php
+    return;
+}
 
 $cover = is_array($article['cover'] ?? null) ? $article['cover'] : null;
 $url = (string)($article['url'] ?? '');

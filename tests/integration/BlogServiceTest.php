@@ -4,7 +4,11 @@ declare(strict_types=1);
 
 namespace humhub\modules\vitrine\tests\integration;
 
+use humhub\modules\post\models\Post;
 use humhub\modules\vitrine\components\BlogService;
+use humhub\modules\vitrine\components\PostTagService;
+use humhub\modules\vitrine\models\PostPresentation;
+use Yii;
 
 class BlogServiceTest extends VitrineIntegrationTestCase
 {
@@ -57,6 +61,49 @@ class BlogServiceTest extends VitrineIntegrationTestCase
         $this->assertArrayHasKey('body_html', $full);
         $this->assertArrayHasKey('gallery', $full);
         $this->assertArrayHasKey('presentation', $full);
+    }
+
+    public function testListingLoadsFullContentForCustomPrincipalPresentation(): void
+    {
+        $post = $this->createPost([
+            'title' => 'Carte personnalisée',
+            'message' => 'Texte de la carte personnalisée.',
+        ]);
+        $errors = [];
+        $this->assertTrue(PostTagService::setTagged($post, true, 1, $errors), implode(' ', $errors));
+
+        $presentation = PostPresentation::findOne(['post_id' => (int)$post->id]);
+        $this->assertNotNull($presentation);
+        $presentation->presentation = 'classic';
+        $presentation->featured_presentation = 'text_image_frame';
+        $presentation->featured_text_side = 'right';
+        $presentation->save(false);
+
+        // Make the post the oldest entry so it is rendered as a Journal card (not featured).
+        Yii::$app->db->createCommand()->update(
+            'content',
+            ['created_at' => '2020-01-01 00:00:00'],
+            ['object_model' => Post::class, 'object_id' => (int)$post->id]
+        )->execute();
+        BlogService::flushEntriesCache();
+
+        $blog = BlogService::resolveContainer(['limit' => 24]);
+        $entries = array_merge($blog['featured'] !== null ? [$blog['featured']] : [], $blog['articles']);
+        $found = null;
+        foreach ($entries as $entry) {
+            if ((int)$entry['id'] === (int)$post->id) {
+                $found = $entry;
+                break;
+            }
+        }
+
+        $this->assertNotNull($found);
+        $this->assertNotSame((int)($blog['featured']['id'] ?? 0), (int)$post->id);
+        $this->assertSame('text_image_frame', $found['featured_presentation']);
+        $this->assertSame('right', $found['featured_text_side']);
+        $this->assertArrayHasKey('body_html', $found);
+        $this->assertArrayHasKey('gallery', $found);
+        $this->assertStringContainsString('Texte de la carte personnalisée.', (string)$found['body_html']);
     }
 
     public function testEffectiveGalleryFilesRequiresIllustration(): void

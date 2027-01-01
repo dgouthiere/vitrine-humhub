@@ -53,6 +53,19 @@ class PostPresentationTest extends TestCase
         $this->assertSame('masonry', PostPresentation::normalizeFeaturedPresentation('mosaic'));
     }
 
+    public function testCardPresentationOptionsUseContextualClassicLabel(): void
+    {
+        $options = PostPresentation::cardPresentationOptions();
+
+        $this->assertSame('classic', array_key_first($options));
+        $this->assertCount(17, $options);
+        $this->assertSame('Classique (carte du Journal)', $options['classic']['label']);
+        foreach (GalleryPresentation::options() as $key => $option) {
+            $this->assertArrayHasKey($key, $options);
+            $this->assertSame($option['label'], $options[$key]['label']);
+        }
+    }
+
     public function testFeaturedImageWidthNormalization(): void
     {
         $this->assertSame(30, PostPresentation::DEFAULT_FEATURED_IMAGE_WIDTH);

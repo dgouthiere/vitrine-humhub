@@ -1,10 +1,13 @@
 <?php
 
 use humhub\helpers\Html;
+use humhub\modules\vitrine\assets\VitrineBuilderFrameAsset;
+use humhub\modules\vitrine\assets\VitrinePublicAsset;
 use humhub\modules\vitrine\components\BrandService;
 use humhub\modules\vitrine\models\Page;
 use humhub\modules\vitrine\Module;
 use yii\helpers\Url;
+use yii\web\View;
 
 /* @var $this \humhub\components\View */
 /* @var $content string */
@@ -37,25 +40,19 @@ $pageTitle = trim((string)$this->title);
 $documentTitle = $pageTitle !== '' && $pageTitle !== $siteName ? $pageTitle . ' — ' . $siteName : $siteName;
 
 // The public site is intentionally standalone: no HumHub theme/core assets,
-// only the small vitrine stylesheet and script.
-$assetsUrl = $module instanceof Module ? $module->getAssetsUrl() : '';
-$publicCssFiles = [
-    'brand-fonts.css',
-    'public-base.css',
-    'presentations.css',
-    'events.css',
-    'lightbox.css',
-    'member-blocks.css',
-    'member-area.css',
-    'member-pages.css',
-    'event-posters.css',
-    'journal.css',
-];
+// only the small vitrine stylesheet and script (VitrinePublicAsset has no
+// AppAsset/CoreBundleAsset dependency).
+//
+// A plain Yii web view drives the page lifecycle/placeholders instead of
+// humhub\components\View, whose beginBody()/endBody() hooks inject HumHub
+// theme assets (AppAsset, clean-theme), LayoutAddons markup and humhub.js
+// configuration that this standalone layout does not load.
+$publicView = new View();
+VitrinePublicAsset::register($publicView);
 if ($isBuilder) {
-    $publicCssFiles[] = 'builder-frame.css';
+    VitrineBuilderFrameAsset::register($publicView);
 }
-$jsVersion = @filemtime(Yii::getAlias('@vitrine/resources/js/vitrine.js')) ?: '';
-$builderFrameVersion = @filemtime(Yii::getAlias('@vitrine/resources/js/vitrine-builder-frame.js')) ?: '';
+$publicView->beginPage();
 ?>
 <!DOCTYPE html>
 <html lang="<?= Html::encode(Yii::$app->language) ?>">
@@ -66,12 +63,10 @@ $builderFrameVersion = @filemtime(Yii::getAlias('@vitrine/resources/js/vitrine-b
     <?php if ($metaDescription !== ''): ?>
         <meta name="description" content="<?= Html::encode($metaDescription) ?>">
     <?php endif; ?>
-    <?php foreach ($publicCssFiles as $cssFile): ?>
-        <?php $cssVersion = @filemtime(Yii::getAlias('@vitrine/resources/css/' . $cssFile)) ?: ''; ?>
-        <link rel="stylesheet" href="<?= Html::encode($assetsUrl . '/css/' . $cssFile . '?v=' . $cssVersion) ?>">
-    <?php endforeach; ?>
+    <?php $publicView->head() ?>
 </head>
 <body class="vt-site<?= $isBuilder ? ' vt-builder-frame' : '' ?>" style="--vt-serif: <?= Html::encode($brandFontStack) ?>;">
+<?php $publicView->beginBody() ?>
 
 <?php if ($isPreview && !$isBuilder): ?>
     <p class="vt-preview-banner">
@@ -133,10 +128,7 @@ $builderFrameVersion = @filemtime(Yii::getAlias('@vitrine/resources/js/vitrine-b
         <p>&copy; <?= date('Y') ?> <?= Html::encode($siteName) ?></p>
     </div>
 </footer>
-
-<script src="<?= Html::encode($assetsUrl . '/js/vitrine.js?v=' . $jsVersion) ?>"></script>
-<?php if ($isBuilder): ?>
-    <script src="<?= Html::encode($assetsUrl . '/js/vitrine-builder-frame.js?v=' . $builderFrameVersion) ?>"></script>
-<?php endif; ?>
+<?php $publicView->endBody() ?>
 </body>
 </html>
+<?php $publicView->endPage() ?>
