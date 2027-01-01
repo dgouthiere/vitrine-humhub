@@ -873,75 +873,6 @@ html.vt-dialog-open body {
     margin-bottom: 12px;
 }
 
-/* Editorial / Bento series layout */
-
-.vt-editorial {
-    display: grid;
-    grid-template-columns: repeat(12, minmax(0, 1fr));
-    gap: clamp(14px, 2.2vw, 32px);
-    align-items: start;
-}
-
-.vt-editorial__item {
-    margin: 0;
-    border-radius: 0;
-    background: transparent;
-    box-shadow: none;
-}
-
-.vt-editorial__item img {
-    display: block;
-    width: 100%;
-    height: auto;
-    background: #f0eee8;
-}
-
-.vt-editorial__item--full {
-    grid-column: span 12;
-}
-
-.vt-editorial__item--full img {
-    width: auto;
-    max-width: 100%;
-    max-height: min(78vh, 760px);
-    margin-inline: auto;
-}
-
-.vt-editorial__item--half {
-    grid-column: span 6;
-}
-
-.vt-editorial__item--third {
-    grid-column: span 4;
-}
-
-.vt-editorial__item--wide {
-    grid-column: span 7;
-}
-
-.vt-editorial__item--narrow {
-    grid-column: span 5;
-}
-
-.vt-editorial__item--drop {
-    margin-top: clamp(20px, 4vw, 64px);
-}
-
-.vt-editorial__interlude {
-    grid-column: 1 / -1;
-    max-width: 760px;
-    margin: clamp(14px, 2.5vw, 32px) auto;
-    padding: clamp(18px, 2.6vw, 30px) 0;
-    border-top: 1px solid #dcd8cf;
-    border-bottom: 1px solid #dcd8cf;
-    color: #444444;
-    font-family: var(--vt-serif);
-    font-size: clamp(1.15rem, 1.8vw, 1.65rem);
-    font-style: italic;
-    line-height: 1.55;
-    text-align: center;
-}
-
 @media (max-width: 1000px) {
     .vt-members-grid {
         grid-template-columns: 1fr;
@@ -1019,21 +950,6 @@ html.vt-dialog-open body {
         justify-self: start;
     }
 
-    .vt-editorial__item--full,
-    .vt-editorial__item--half,
-    .vt-editorial__item--third,
-    .vt-editorial__item--wide,
-    .vt-editorial__item--narrow {
-        grid-column: 1 / -1;
-    }
-
-    .vt-editorial__item--drop {
-        margin-top: 0;
-    }
-
-    .vt-editorial__interlude {
-        text-align: left;
-    }
 }
 
 @media (max-width: 680px) {

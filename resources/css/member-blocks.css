@@ -90,6 +90,14 @@
 }
 
 .vt-admin-member-preview {
+    --vt-ink: #111111;
+    --vt-muted: #6d6d6d;
+    --vt-line: #e5e5e5;
+    --vt-paper: #ffffff;
+    --vt-soft: #f4f4f4;
+    --vt-serif: "Palatino Linotype", "Book Antiqua", Palatino, Georgia, serif;
+    --vt-sans: "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif;
+    --vt-row-height: clamp(140px, 13vw, 230px);
     padding: 20px;
     border: 1px solid #e5e5e5;
     border-radius: 4px;

@@ -1,10 +1,11 @@
-(function (window, document) {
+humhub.module('vitrine.admin', function (module, require, $) {
     'use strict';
 
     if (!window.VitrineRuntime) {
         return;
     }
 
+    var client = require('client');
     var bindLiveControl = window.VitrineRuntime.bindLiveControl;
     var askConfirm = function (message, options) {
         return window.VitrineRuntime.askConfirm(message, options);
@@ -14,109 +15,99 @@
     };
 
     function installPostTagDelegation() {
-        if (window.vtPostTagDelegated === true) {
-            return;
-        }
-        window.vtPostTagDelegated = true;
-
-        document.addEventListener('change', function (event) {
-            var input = event.target;
-            if (!input || !input.matches || !input.matches('[data-vt-post-edit-tag]')) {
-                return;
-            }
-
-            var field = input.closest('[data-vt-post-vitrine-edit]');
-            if (!field) {
-                return;
-            }
-
-            var wasTagged = input.getAttribute('data-tagged') === '1';
-            var nextTagged = input.checked;
-            if (nextTagged === wasTagged) {
-                return;
-            }
-
-            var message = nextTagged
-                ? (input.getAttribute('data-publish-confirm') || 'Publier cet article sur la Vitrine ?')
-                : (input.getAttribute('data-remove-confirm') || 'Retirer cet article de la Vitrine ?');
-
-            askConfirm(message, {
-                title: nextTagged ? 'Publier sur la Vitrine' : 'Retirer de la Vitrine',
-                confirmText: nextTagged ? 'Publier' : 'Retirer'
-            }).then(function (confirmed) {
-                if (!confirmed) {
-                    input.checked = wasTagged;
+        $(document)
+            .off('change.vitrineAdminPostTag', '[data-vt-post-edit-tag]')
+            .on('change.vitrineAdminPostTag', '[data-vt-post-edit-tag]', function () {
+                var input = this;
+                var field = input.closest('[data-vt-post-vitrine-edit]');
+                if (!field) {
                     return;
                 }
 
-                var url = field.getAttribute('data-tag-url') || '';
-                var postId = field.getAttribute('data-post-id') || '';
-                if (!url || !postId) {
-                    input.checked = wasTagged;
+                var wasTagged = input.getAttribute('data-tagged') === '1';
+                var nextTagged = input.checked;
+                if (nextTagged === wasTagged) {
                     return;
                 }
 
-                var form = field.closest('form');
-                var csrf = form ? form.querySelector('input[name^="_csrf"]') : null;
-                var body = new URLSearchParams();
-                if (csrf) {
-                    body.append(csrf.name, csrf.value);
-                }
-                body.append('post_id', postId);
-                body.append('tagged', nextTagged ? '1' : '0');
+                var message = nextTagged
+                    ? (input.getAttribute('data-publish-confirm') || 'Publier cet article sur la Vitrine ?')
+                    : (input.getAttribute('data-remove-confirm') || 'Retirer cet article de la Vitrine ?');
 
-                var feedback = field.querySelector('[data-vt-post-edit-feedback]');
-                if (feedback) {
-                    feedback.textContent = '';
-                }
-                input.disabled = true;
-                field.classList.add('is-busy');
-
-                fetch(url, {
-                    method: 'POST',
-                    credentials: 'same-origin',
-                    headers: {
-                        'X-Requested-With': 'XMLHttpRequest',
-                        'Accept': 'application/json',
-                        'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8'
-                    },
-                    body: body.toString()
-                }).then(function (response) {
-                    return response.json();
-                }).then(function (payload) {
-                    if (payload && payload.success) {
-                        if (typeof payload.editHtml === 'string' && payload.editHtml !== '') {
-                            var temp = document.createElement('div');
-                            temp.innerHTML = payload.editHtml;
-                            var next = temp.firstElementChild;
-                            if (next && field.parentNode) {
-                                field.parentNode.replaceChild(next, field);
-                                return;
-                            }
-                        }
-                        input.disabled = false;
-                        field.classList.remove('is-busy');
-                        input.checked = !!payload.tagged;
-                        input.setAttribute('data-tagged', payload.tagged ? '1' : '0');
+                askConfirm(message, {
+                    title: nextTagged ? 'Publier sur la Vitrine' : 'Retirer de la Vitrine',
+                    confirmText: nextTagged ? 'Publier' : 'Retirer'
+                }).then(function (confirmed) {
+                    if (!confirmed) {
+                        input.checked = wasTagged;
                         return;
                     }
 
-                    input.disabled = false;
-                    field.classList.remove('is-busy');
-                    input.checked = wasTagged;
-                    if (feedback) {
-                        feedback.textContent = (payload && payload.message) || 'Action impossible.';
+                    var url = field.getAttribute('data-tag-url') || '';
+                    var postId = field.getAttribute('data-post-id') || '';
+                    if (!url || !postId) {
+                        input.checked = wasTagged;
+                        return;
                     }
-                }).catch(function () {
-                    input.disabled = false;
-                    field.classList.remove('is-busy');
-                    input.checked = wasTagged;
-                    if (feedback) {
-                        feedback.textContent = 'Action impossible. Vérifiez votre connexion et réessayez.';
+
+                    var form = field.closest('form');
+                    var csrf = form ? form.querySelector('input[name^="_csrf"]') : null;
+                    var data = {
+                        post_id: postId,
+                        tagged: nextTagged ? '1' : '0'
+                    };
+                    if (csrf) {
+                        data[csrf.name] = csrf.value;
                     }
+
+                    var feedback = field.querySelector('[data-vt-post-edit-feedback]');
+                    if (feedback) {
+                        feedback.textContent = '';
+                    }
+                    input.disabled = true;
+                    field.classList.add('is-busy');
+
+                    client.post(url, {
+                        data: data,
+                        dataType: 'json'
+                    }).then(function (response) {
+                        return response && response.response !== undefined ? response.response : response;
+                    }).then(function (payload) {
+                        if (payload && payload.success) {
+                            if (typeof payload.editHtml === 'string' && payload.editHtml !== '') {
+                                var temp = document.createElement('div');
+                                temp.innerHTML = payload.editHtml;
+                                var next = temp.firstElementChild;
+                                if (next && field.parentNode) {
+                                    field.parentNode.replaceChild(next, field);
+                                    return;
+                                }
+                            }
+                            input.disabled = false;
+                            field.classList.remove('is-busy');
+                            input.checked = !!payload.tagged;
+                            input.setAttribute('data-tagged', payload.tagged ? '1' : '0');
+                            return;
+                        }
+
+                        input.disabled = false;
+                        field.classList.remove('is-busy');
+                        input.checked = wasTagged;
+                        if (feedback) {
+                            feedback.textContent = (payload && payload.message) || 'Action impossible.';
+                        }
+                    }).catch(function (error) {
+                        var payload = error && error.response;
+                        input.disabled = false;
+                        field.classList.remove('is-busy');
+                        input.checked = wasTagged;
+                        if (feedback) {
+                            feedback.textContent = (payload && payload.message)
+                                || 'Action impossible. Vérifiez votre connexion et réessayez.';
+                        }
+                    });
                 });
             });
-        });
     }
 
     function initSortableTables() {
@@ -157,27 +148,16 @@
                     var ids = Array.prototype.slice.call(tbody.querySelectorAll(rowSelector)).map(function (row) {
                         return row.getAttribute(idAttr);
                     });
-                    var params = new URLSearchParams();
-                    params.append(csrfParam, csrfToken);
-                    ids.forEach(function (id) {
-                        params.append('order[]', id);
-                    });
+                    var data = { order: ids };
+                    data[csrfParam] = csrfToken;
 
-                    fetch(url, {
-                        method: 'POST',
-                        headers: {
-                            'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
-                            'X-Requested-With': 'XMLHttpRequest'
-                        },
-                        credentials: 'same-origin',
-                        body: params.toString()
+                    client.post(url, {
+                        data: data,
+                        dataType: 'json'
                     }).then(function (response) {
-                        return response.json().then(function (data) {
-                            return { ok: response.ok, data: data };
-                        });
-                    }).then(function (result) {
-                        if (!result.ok || !result.data || !result.data.success) {
-                            throw new Error((result.data && result.data.message) || 'Erreur');
+                        var result = response && response.response !== undefined ? response.response : response;
+                        if (!result || !result.success) {
+                            throw new Error((result && result.message) || 'Erreur');
                         }
                     }).catch(function () {
                         askAlert('Impossible d’enregistrer l’ordre. La liste va être rechargée.')
@@ -475,11 +455,6 @@
 
 
     function initEventTagFields() {
-        if (window.galleryPlusEventTagBound === true) {
-            return;
-        }
-        window.galleryPlusEventTagBound = true;
-
         function openDecision(warning) {
             return new Promise(function (resolve) {
                 var dialog = document.createElement('dialog');
@@ -546,59 +521,52 @@
             });
         }
 
-        document.addEventListener('change', function (event) {
-            var input = event.target;
-            if (!input.matches || !input.matches('[data-vt-event-tag]')) {
-                return;
-            }
-            var field = input.closest('[data-vt-event-tag-field]');
-            var decision = field ? field.querySelector('[data-vt-event-tag-decision]') : null;
-            if (input.checked) {
-                if (decision) {
-                    decision.value = '';
-                }
-                return;
-            }
-            if (input.getAttribute('data-vt-event-tag-published') !== '1') {
-                return;
-            }
-            input.checked = true;
-            if (decision) {
-                decision.value = '';
-            }
-            openDecision(input.getAttribute('data-vt-event-tag-warning') || '').then(function (choice) {
-                if (choice === 'remove_site') {
-                    if (decision) {
-                        decision.value = 'remove_site';
-                    }
-                    input.checked = false;
-                } else if (choice === 'keep_cancelled') {
-                    if (decision) {
-                        decision.value = 'keep_cancelled';
-                    }
-                    input.checked = true;
-                } else {
+        $(document)
+            .off('change.vitrineAdminEventTag', '[data-vt-event-tag]')
+            .on('change.vitrineAdminEventTag', '[data-vt-event-tag]', function () {
+                var input = this;
+                var field = input.closest('[data-vt-event-tag-field]');
+                var decision = field ? field.querySelector('[data-vt-event-tag-decision]') : null;
+                if (input.checked) {
                     if (decision) {
                         decision.value = '';
                     }
-                    input.checked = true;
+                    return;
                 }
+                if (input.getAttribute('data-vt-event-tag-published') !== '1') {
+                    return;
+                }
+                input.checked = true;
+                if (decision) {
+                    decision.value = '';
+                }
+                openDecision(input.getAttribute('data-vt-event-tag-warning') || '').then(function (choice) {
+                    if (choice === 'remove_site') {
+                        if (decision) {
+                            decision.value = 'remove_site';
+                        }
+                        input.checked = false;
+                    } else if (choice === 'keep_cancelled') {
+                        if (decision) {
+                            decision.value = 'keep_cancelled';
+                        }
+                        input.checked = true;
+                    } else {
+                        if (decision) {
+                            decision.value = '';
+                        }
+                        input.checked = true;
+                    }
+                });
             });
-        });
     }
 
     function initExtraLinkFields() {
-        if (window.vtExtraLinkFieldsBound === true) {
-            return;
-        }
-        window.vtExtraLinkFieldsBound = true;
-
-        document.addEventListener('click', function (event) {
-            var addButton = event.target && typeof event.target.closest === 'function'
-                ? event.target.closest('[data-vt-add-extra-link]')
-                : null;
-            if (addButton) {
+        $(document)
+            .off('click.vitrineAdminExtraAdd', '[data-vt-add-extra-link]')
+            .on('click.vitrineAdminExtraAdd', '[data-vt-add-extra-link]', function (event) {
                 event.preventDefault();
+                var addButton = this;
                 var widget = addButton.closest('[data-vt-extra-links]');
                 var rows = widget ? widget.querySelector('[data-vt-extra-link-rows]') : null;
                 var template = widget ? widget.querySelector('[data-vt-extra-link-template]') : null;
@@ -617,44 +585,33 @@
                         firstInput.focus();
                     }
                 }
-                return;
-            }
+            });
 
-            var removeButton = event.target && typeof event.target.closest === 'function'
-                ? event.target.closest('[data-vt-remove-extra-link]')
-                : null;
-            if (removeButton) {
+        $(document)
+            .off('click.vitrineAdminExtraRemove', '[data-vt-remove-extra-link]')
+            .on('click.vitrineAdminExtraRemove', '[data-vt-remove-extra-link]', function (event) {
                 event.preventDefault();
-                var row = removeButton.closest('[data-vt-extra-link-row]');
+                var row = this.closest('[data-vt-extra-link-row]');
                 if (row && row.parentNode) {
                     row.parentNode.removeChild(row);
                 }
-            }
-        });
+            });
     }
 
     function initBrandSettingsPreview() {
-        if (window.vtBrandSettingsPreviewBound === true) {
-            return;
-        }
-        window.vtBrandSettingsPreviewBound = true;
-
-        document.addEventListener('change', function (event) {
-            var select = event.target && typeof event.target.closest === 'function'
-                ? event.target.closest('[data-vt-brand-font-select]')
-                : null;
-            if (!select) {
-                return;
-            }
-            var option = select.options[select.selectedIndex];
-            var preview = document.querySelector('[data-vt-brand-font-preview]');
-            if (option && preview) {
-                var stack = option.getAttribute('data-font-stack') || '';
-                if (stack) {
-                    preview.style.fontFamily = stack;
+        $(document)
+            .off('change.vitrineAdminBrandFont', '[data-vt-brand-font-select]')
+            .on('change.vitrineAdminBrandFont', '[data-vt-brand-font-select]', function () {
+                var select = this;
+                var option = select.options[select.selectedIndex];
+                var preview = document.querySelector('[data-vt-brand-font-preview]');
+                if (option && preview) {
+                    var stack = option.getAttribute('data-font-stack') || '';
+                    if (stack) {
+                        preview.style.fontFamily = stack;
+                    }
                 }
-            }
-        });
+            });
     }
 
     function initMemberReturnBanner() {
@@ -684,34 +641,28 @@
                 }
             }
         }
-        if (window.vtMemberReturnBound) {
-            return;
-        }
-        window.vtMemberReturnBound = true;
-        document.addEventListener('click', function (event) {
-            var target = event.target;
-            var link = target && target.closest ? target.closest('[data-vt-return-builder]') : null;
-            if (!link) {
-                return;
-            }
-            var banner = link.closest('[data-vt-member-return]');
-            if (!banner || banner.hidden) {
-                return;
-            }
-            var href = link.getAttribute('href') || '';
-            if (href === '' || href === '#') {
-                return;
-            }
-            event.preventDefault();
-            try {
-                window.close();
-            } catch (error) {
-                // Fermeture refusée par le navigateur : on navigue vers le constructeur.
-            }
-            window.setTimeout(function () {
-                window.location.href = href;
-            }, 250);
-        });
+        $(document)
+            .off('click.vitrineAdminMemberReturn', '[data-vt-return-builder]')
+            .on('click.vitrineAdminMemberReturn', '[data-vt-return-builder]', function (event) {
+                var link = this;
+                var banner = link.closest('[data-vt-member-return]');
+                if (!banner || banner.hidden) {
+                    return;
+                }
+                var href = link.getAttribute('href') || '';
+                if (href === '' || href === '#') {
+                    return;
+                }
+                event.preventDefault();
+                try {
+                    window.close();
+                } catch (error) {
+                    // Fermeture refusée par le navigateur : on navigue vers le constructeur.
+                }
+                window.setTimeout(function () {
+                    window.location.href = href;
+                }, 250);
+            });
     }
 
     function initConfigTabs() {
@@ -774,6 +725,15 @@
         window.VitrineExternalInitializers.push(initAdmin);
     }
 
+    function init(isPjax) {
+        initAdmin();
+    }
+
+    module.export({
+        init: init,
+        initOnPjaxLoad: true
+    });
+
     if (document.readyState !== 'loading') {
         try {
             initAdmin();
@@ -783,4 +743,4 @@
             }
         }
     }
-}(window, document));
+});

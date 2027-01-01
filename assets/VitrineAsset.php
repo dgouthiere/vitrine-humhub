@@ -24,6 +24,7 @@ class VitrineAsset extends AssetBundle
 
     public $css = [
         'css/presentations.css',
+        'css/lightbox.css',
         'css/member-blocks.css',
         'css/member-area.css',
         'css/admin.css',
